@@ -1,0 +1,11 @@
+name = "jinwoosystem-mail"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+[[send_email]]
+name = "EMAIL"
+
+[vars]
+FROM = "noreply@도메인을-넣으세요"
+FROM_NAME = "진우시스템 홈페이지"
