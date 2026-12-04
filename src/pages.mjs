@@ -7,6 +7,11 @@ import { SITE, HISTORY, CERTS, ENGINEERS, ORG, EQUIPMENT, BUSINESS, PROCESS, FAQ
 import { USES } from './data/projects.mjs';
 import { AUDIENCES, REGIONS, OTHER_AREAS, BIZ_FAQ, QUALITY } from './data/extra.mjs';
 import { buildPages2 } from './pages2.mjs';
+import { GALLERY } from './data/gallery.mjs';
+
+const GAL_OF = Object.fromEntries(GALLERY.filter(g => g.biz).map(g => [g.biz, g.slug]).reverse());
+const GAL_N = GALLERY.reduce((n, g) => n + g.photos.length, 0);
+const HOME_SHOTS = [['site-office-glass', '업무시설 커튼월', 'curtain-wall'], ['site-curved-court', '곡면 커튼월', 'curved'], ['site-highrise', '고층 아파트 창호', 'apartment'], ['site-storefront-row', '상가 저층부 창호', 'storefront'], ['factory-profiles', '함평 공장 프로파일 가공', 'factory']];
 
 const SZ = JSON.parse(fs.readFileSync(new URL('./data/imgsize.json', import.meta.url)));
 const pic = (name, alt, o = {}) => { const [w, h] = SZ[name] || []; return `<img src="/images/${o.dir || 'photo'}/${name}.webp" alt="${esc(alt)}" width="${w}" height="${h}"${o.cls ? ` class="${o.cls}"` : ''}${o.eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}>`; };
@@ -89,18 +94,24 @@ export function buildPages({ projects, posts }) {
 </div></section>
 
 <section class="sec"><div class="wrap">
+  <div class="sec-hd"><h2>현장 사진</h2><a class="more" href="/gallery/">시공 사진 ${GAL_N}장 보기</a></div>
+  <p class="sec-lead">진우시스템이 직접 제작하고 시공한 현장입니다. 커튼월, 곡면 외벽, 아파트 창호, 상가 저층부까지 공사 중 모습과 마감 후 모습을 함께 실었습니다.</p>
+  <div class="mosaic">${HOME_SHOTS.map(([n, c, k]) => `<a href="/gallery/#${k}" class="mosaic-i">${pic(n, c)}<span>${esc(c)}</span></a>`).join('')}</div>
+</div></section>
+
+<section class="sec sec-mist"><div class="wrap">
   <h2>공사는 이렇게 진행합니다</h2>
   <ol class="steps">${PROCESS.map(([t, d]) => `<li><b>${t}</b><p>${d}</p></li>`).join('')}</ol>
 </div></section>
 
-<section class="sec sec-mist"><div class="wrap">
+<section class="sec"><div class="wrap">
   <div class="sec-hd"><h2>대표 실적</h2><a class="more" href="/projects/">전체 ${st.total}건 보기</a></div>
   <div class="tbl-wrap"><table class="ptable"><caption class="sr">대표 공사 실적</caption>
     <thead><tr><th scope="col">공사 기간</th><th scope="col">발주처</th><th scope="col">공사명</th><th scope="col">용도</th><th scope="col">지역</th></tr></thead>
     <tbody>${feat.map(p => projectRow(p, ym)).join('')}</tbody></table></div>
 </div></section>
 
-<section class="sec"><div class="wrap split">
+<section class="sec sec-mist"><div class="wrap split">
   <div>
     <div class="sec-hd"><h2>지역별 실적</h2><a class="more" href="/regions/">지역별로 보기</a></div>
     <ul class="regions regions-sm">${REGIONS.map(g => { const r = list.filter(p => g.areas.includes(p.region)); return `<li><a href="/regions/${g.slug}/"><b>${g.name}</b><span class="rg-n">${r.length}<small>건</small></span><span class="rg-a">${[...new Set(r.map(p => p.region))].join(' · ')}</span></a></li>`; }).join('')}</ul>
@@ -112,12 +123,12 @@ export function buildPages({ projects, posts }) {
   </div>
 </div></section>
 
-<section class="sec sec-mist"><div class="wrap">
+<section class="sec"><div class="wrap">
   <div class="sec-hd"><h2>인증·등록</h2><a class="more" href="/certifications/">인증서 보기</a></div>
   <ul class="certs-mini">${CERTS.slice(0, 5).map(c => `<li><b>${c.name}</b><span>${c.body}</span></li>`).join('')}</ul>
 </div></section>
 
-<section class="sec"><div class="wrap">
+<section class="sec sec-mist"><div class="wrap">
   <div class="sec-hd"><h2>기술자료와 시공 사례</h2><a class="more" href="/insights/">전체 글 보기</a></div>
   ${postList(latest)}
 </div></section>
@@ -226,8 +237,8 @@ ${cta()}` });
   <dl class="items">${b.items.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>
 </div></section>
 <section class="sec"><div class="wrap">
-  <h2>제작·시공 사진</h2>
-  <div class="gal">${b.gallery.map(([n, c]) => fig(n, c)).join('')}</div>
+  <div class="sec-hd"><h2>제작·시공 사진</h2><a class="more" href="/gallery/#${GAL_OF[b.slug]}">시공 사진 더 보기</a></div>
+  <div class="gal${b.gallery.length % 3 === 0 ? ' gal-3' : ''}">${b.gallery.map(([n, c]) => fig(n, c)).join('')}</div>
   <p class="note">진우시스템이 직접 제작·시공한 현장과 공장에서 찍은 사진입니다.</p>
 </div></section>
 ${rel.length ? `<section class="sec sec-mist"><div class="wrap">
@@ -265,8 +276,8 @@ ${cta(`${b.name} 공사 견적이 필요하신가요?`)}` });
   </div>
 </div></section>
 <section class="sec sec-mist"><div class="wrap">
-  <h2>제작 과정</h2>
-  <div class="gal gal-3">${[['fab-steel-mullion', '스틸 보강재를 넣은 커튼월 멀리언'], ['fab-curved-assembly', '곡면 프레임 가조립'], ['fab-packed', '가공을 마치고 부위별로 묶은 부재'], ['fab-curved-frames', '출하를 기다리는 곡면 프레임'], ['shipping', '현장으로 나가는 자재'], ['site-material', '현장에 반입한 멀리언']].map(([n, c]) => fig(n, c)).join('')}</div>
+  <div class="sec-hd"><h2>제작 과정</h2><a class="more" href="/gallery/#factory">제작·출하 사진 더 보기</a></div>
+  <div class="gal gal-3">${[['factory-profiles', '생산동에 쌓아 둔 커튼월용 알루미늄 프로파일'], ['detail-thermal-profile', '단열재가 들어간 커튼월 프로파일 단면'], ['fab-steel-mullion', '스틸 보강재를 넣은 커튼월 멀리언'], ['fab-curved-assembly', '곡면 프레임 가조립'], ['fab-system-curved', '곡면으로 가공한 시스템창호 프레임'], ['fab-packed', '가공을 마치고 부위별로 묶은 부재'], ['yard-steel-alu', '출하를 앞둔 알루미늄 바와 스틸 보강재'], ['shipping', '현장으로 나가는 자재'], ['site-material', '현장에 반입한 멀리언']].map(([n, c]) => fig(n, c)).join('')}</div>
 </div></section>
 <section class="sec" id="quality"><div class="wrap split">
   <div>

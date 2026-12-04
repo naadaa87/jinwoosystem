@@ -117,6 +117,7 @@ ${FAQ.map(([q, a]) => `### ${q}\n${a}`).join('\n\n')}
 - 사업분야: ${SITE.url}/business/
 - 생산·설비: ${SITE.url}/factory/
 - 시공실적: ${SITE.url}/projects/
+- 시공 사진(커튼월·곡면 외벽·아파트 창호·상가 저층부·시스템창호·금속 외장·공장): ${SITE.url}/gallery/
 - 인증·등록 현황: ${SITE.url}/certifications/
 - 기술자료: ${SITE.url}/insights/
 ${sortPosts(POSTS).map(p => `  - ${p.title}: ${SITE.url}/insights/${p.slug}/${tldrOf(p).length ? '\n    ' + tldrOf(p).join(' ') : ''}`).join('\n')}

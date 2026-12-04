@@ -6,13 +6,20 @@ import { projectRow, nowYm, sortPosts, postList, regionOf, termId } from './lib/
 import { SITE, BUSINESS } from './data/company.mjs';
 import { AUDIENCES, REGIONS, OTHER_AREAS, GLOSSARY } from './data/extra.mjs';
 import { USES } from './data/projects.mjs';
+import { GALLERY, POST_PHOTOS, AUD_SHOTS } from './data/gallery.mjs';
 
 const SZ = JSON.parse(fs.readFileSync(new URL('./data/imgsize.json', import.meta.url)));
 const pic = (name, alt) => { const [w, h] = SZ[name] || []; return `<img src="/images/photo/${name}.webp" alt="${esc(alt)}" width="${w}" height="${h}" loading="lazy" decoding="async">`; };
 const U = SITE.url;
+const fig = (name, cap) => `<figure class="fig">${pic(name, cap)}<figcaption>${esc(cap)}</figcaption></figure>`;
+const imgLd = (name, cap) => { const [w, h] = SZ[name] || []; return { '@type': 'ImageObject', contentUrl: `${U}/images/photo/${name}.webp`, caption: cap, width: w, height: h, creator: { '@id': U + '/#org' }, copyrightHolder: { '@id': U + '/#org' }, creditText: SITE.legalName }; };
 const table = (rows, ym) => `<div class="tbl-wrap"><table class="ptable"><thead><tr><th scope="col">공사 기간</th><th scope="col">발주처</th><th scope="col">공사명</th><th scope="col">용도</th><th scope="col">지역</th></tr></thead><tbody>${rows.map(p => projectRow(p, ym)).join('')}</tbody></table></div>`;
 const faqBlock = faq => `<div class="faq">${faq.map(([q, a]) => `<details><summary><h3>${esc(q)}</h3></summary><p>${esc(a)}</p></details>`).join('')}</div>`;
 const faqLd = (id, faq) => ({ '@type': 'FAQPage', '@id': id, mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
+
+const REGION_SHOTS = {
+  'gwangju-jeonnam': { link: '/insights/case-gwangju-lapenthill/', linkText: '라펜트힐 시공 사례 보기', photos: POST_PHOTOS['case-gwangju-lapenthill'] },
+};
 
 export function buildPages2({ list, posts }) {
   const pages = [], ym = nowYm();
@@ -48,7 +55,11 @@ export function buildPages2({ list, posts }) {
   <h2>${esc(a.short)}에서 확인하시는 것</h2>
   <dl class="items">${a.points.map(([t, d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>
 </div></section>
-<section class="sec"><div class="wrap">
+${AUD_SHOTS[a.slug] ? `<section class="sec"><div class="wrap">
+  <div class="sec-hd"><h2>현장 사진</h2><a class="more" href="/gallery/">시공 사진 전체 보기</a></div>
+  <div class="gal gal-3">${AUD_SHOTS[a.slug].map(([n, c]) => fig(n, c)).join('')}</div>
+</div></section>` : ''}
+<section class="sec${AUD_SHOTS[a.slug] ? ' sec-tight-t' : ''}"><div class="wrap">
   <div class="sec-hd"><h2>${esc(a.listTitle)}</h2><a class="more" href="/projects/">전체 ${list.length}건 보기</a></div>
   <p class="note">관련 실적 ${total}건 가운데 최근 공사부터 ${rows.length}건입니다.</p>
   ${table(rows, ym)}
@@ -99,9 +110,35 @@ ${cta()}` });
 <section class="sec sec-mist"><div class="wrap">
   <h2>${g.name} 공사 목록</h2>${table(g.rows, ym)}
 </div></section>
+${REGION_SHOTS[g.slug] ? `<section class="sec"><div class="wrap">
+  <div class="sec-hd"><h2>${g.name} 현장 사진</h2><a class="more" href="${REGION_SHOTS[g.slug].link}">${REGION_SHOTS[g.slug].linkText}</a></div>
+  <div class="gal">${REGION_SHOTS[g.slug].photos.map(([n, c]) => fig(n, c)).join('')}</div>
+</div></section>` : ''}
 <section class="sec sec-tight-t"><div class="wrap"><h2 class="h-sm">다른 지역</h2><ul class="others">${groups.filter(x => x !== g).map(x => `<li><a href="/regions/${x.slug}/">${x.name} <i>${x.rows.length}</i></a></li>`).join('')}</ul></div></section>
 ${cta(`${g.name} 현장 견적이 필요하신가요?`, '현장 위치와 도면을 알려 주시면 일정과 함께 검토해 드립니다.')}` });
   }
+
+  // ───────── 시공 사진
+  trail = [['시공 사진', '/gallery/']];
+  const galN = GALLERY.reduce((n, g) => n + g.photos.length, 0);
+  add({ path: '/gallery/', trail, image: '/images/og/gallery.jpg',
+    title: `시공 사진 ${galN}장 — 커튼월·알루미늄 창호 현장과 공장`,
+    desc: `진우시스템이 제작·시공한 커튼월, 곡면 커튼월, 아파트 알루미늄 창호, 상가 저층부 창호, 시스템창호, 금속 외장 현장과 함평 공장 사진 ${galN}장.`,
+    keywords: '커튼월 시공 사진, 알루미늄 창호 시공 사례, 곡면 커튼월, 아파트 창호 공사, 상가 창호, 시스템창호 시공, 커튼월 공장, 창호 제작 공장',
+    ld: [{ '@type': ['CollectionPage', 'ImageGallery'], '@id': U + '/gallery/#gallery', url: U + '/gallery/', name: '진우시스템 시공 사진', about: { '@id': U + '/#org' }, inLanguage: 'ko-KR',
+      hasPart: GALLERY.map(g => ({ '@type': 'ImageGallery', '@id': `${U}/gallery/#${g.slug}`, name: g.name, description: g.lead })),
+      associatedMedia: GALLERY.flatMap(g => g.photos.map(([n, c]) => imgLd(n, `${g.name} — ${c}`))) }],
+    body: `${pageHead('시공 사진', '진우시스템이 직접 제작하고 시공한 현장과 함평 공장에서 찍은 사진입니다. 공사 중 모습과 마감 후 모습을 공종별로 나눴습니다.', trail)}
+<nav class="chips-bar" aria-label="사진 분류"><div class="wrap"><ul class="chips">${GALLERY.map(g => `<li><a class="chip" href="#${g.slug}">${esc(g.name)} <i>${g.photos.length}</i></a></li>`).join('')}</ul></div></nav>
+${GALLERY.map((g, i) => `<section class="sec${i % 2 ? ' sec-mist' : ''}" id="${g.slug}"><div class="wrap">
+  <div class="sec-hd"><h2>${esc(g.name)}</h2>${g.biz ? `<a class="more" href="/business/${g.biz}/">${esc(BUSINESS.find(b => b.slug === g.biz).title)} 안내</a>` : '<a class="more" href="/factory/">생산·품질관리 보기</a>'}</div>
+  <p class="sec-lead">${esc(g.lead)}</p>
+  <div class="masonry">${g.photos.map(([n, c]) => fig(n, c)).join('')}</div>
+</div></section>`).join('\n')}
+<section class="sec sec-tight-t"><div class="wrap narrow">
+  <p class="note">사진은 진우시스템 공사팀이 현장과 공장에서 직접 찍은 것입니다. 발주처와 현장 사정상 공사명을 밝히지 않은 사진이 있으며, 공사명이 필요한 경우 <a href="/projects/">시공실적</a>과 <a href="/insights/">시공 사례</a>를 참고해 주세요. 사진을 외부 자료에 쓰시려면 먼저 연락 주시기 바랍니다.</p>
+</div></section>
+${cta('비슷한 공사를 준비 중이신가요?', '도면이나 참고 사진을 보내 주시면 공법과 일정을 함께 검토해 드립니다.')}` });
 
   // ───────── 용어사전
   trail = [['용어사전', '/glossary/']];

@@ -117,6 +117,7 @@
 - 사업분야: https://jinwoosystem.pages.dev/business/
 - 생산·설비: https://jinwoosystem.pages.dev/factory/
 - 시공실적: https://jinwoosystem.pages.dev/projects/
+- 시공 사진(커튼월·곡면 외벽·아파트 창호·상가 저층부·시스템창호·금속 외장·공장): https://jinwoosystem.pages.dev/gallery/
 - 인증·등록 현황: https://jinwoosystem.pages.dev/certifications/
 - 기술자료: https://jinwoosystem.pages.dev/insights/
   - 공동주택 창호 발주는 언제 해야 늦지 않을까: https://jinwoosystem.pages.dev/insights/window-procurement-schedule/
@@ -157,7 +158,7 @@
 ## 견적·상담
 도면, 창호일람표, 공내역서를 준비해 홈페이지 견적 문의(https://jinwoosystem.pages.dev/contact/) 또는 전화 062-945-7145로 연락. 협력업체 등록 서류(공사지명원, 인증서 사본, 실적 자료)도 요청할 수 있음.
 
-출처: 공사지명원(2026) 기준. 마지막 갱신 2026-12-04.
+출처: 공사지명원(2026) 기준. 마지막 갱신 2026-12-05.
 
 
 # 기술자료 전문

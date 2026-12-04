@@ -5,6 +5,8 @@ import { SITE } from '../data/company.mjs';
 import { USES } from '../data/projects.mjs';
 import { GLOSSARY, REGIONS, OTHER_AREAS } from '../data/extra.mjs';
 import { BUSINESS } from '../data/company.mjs';
+import { POST_PHOTOS } from '../data/gallery.mjs';
+import SZ from '../data/imgsize.json' with { type: 'json' };
 
 export const regionOf = r => (REGIONS.find(g => g.areas.includes(r)) || {}).slug || (OTHER_AREAS.includes(r) ? 'other' : '');
 export const termId = t => { const g = GLOSSARY.find(x => x[0] === t); return (g ? g[1] : t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
@@ -105,6 +107,7 @@ export function renderPost(p, all) {
   const terms = GLOSSARY.filter(([t]) => text.includes(t)).slice(0, 12);
   const biz = BIZ_HINT.filter(([, re]) => re.test(text)).map(([slug]) => BUSINESS.find(b => b.slug === slug)).filter(Boolean);
   const tl = tldrOf(p);
+  const shots = POST_PHOTOS[p.slug] || [];
   const body = `<article class="art">
 <header class="ph"><div class="wrap narrow">
   <nav class="crumb" aria-label="현재 위치"><a href="/">홈</a><a href="/insights/">기술자료</a><span aria-current="page">${esc(p.cat)}</span></nav>
@@ -113,6 +116,7 @@ export function renderPost(p, all) {
 </div></header>
 <div class="wrap narrow prose">
 ${tl.length ? `<aside class="tldr" aria-label="핵심 요약"><h2>핵심 요약</h2><ul>${tl.map(x => `<li>${esc(x)}</li>`).join('')}</ul></aside>` : ''}
+${shots.length ? `<div class="gal">${shots.map(([n, c]) => `<figure class="fig"><img src="/images/photo/${n}.webp" alt="${esc(c)}" width="${(SZ[n] || [])[0] || ''}" height="${(SZ[n] || [])[1] || ''}" loading="lazy" decoding="async"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>` : ''}
 ${md(p.body)}
 ${terms.length ? `<aside class="terms"><h2>이 글에 나온 용어</h2><dl>${terms.map(([t, en, d]) => `<div><dt><a href="/glossary/#${termId(t)}">${esc(t)}</a></dt><dd>${esc(d)}</dd></div>`).join('')}</dl></aside>` : ''}
 ${biz.length ? `<p class="art-biz">관련 사업분야: ${biz.map(b => `<a href="/business/${b.slug}/">${esc(b.title)}</a>`).join(' · ')}</p>` : ''}
@@ -123,7 +127,7 @@ ${cta()}`;
   return layout({ path: `/insights/${p.slug}/`, title: p.title, desc: p.summary || plain(p.body).slice(0, 150), trail, body, type: 'article', modified: p.updated || p.date,
     keywords: [p.cat, ...terms.map(t => t[0])].join(', '),
     ld: [{ '@type': p.cat === '시공 사례' ? 'Article' : 'TechArticle', headline: p.title, description: p.summary, datePublished: p.date, dateModified: p.updated || p.date, inLanguage: 'ko-KR',
-      mainEntityOfPage: `${SITE.url}/insights/${p.slug}/`, author: { '@id': SITE.url + '/#org' }, publisher: { '@id': SITE.url + '/#org' }, image: SITE.url + '/images/og.jpg', articleSection: p.cat,
+      mainEntityOfPage: `${SITE.url}/insights/${p.slug}/`, author: { '@id': SITE.url + '/#org' }, publisher: { '@id': SITE.url + '/#org' }, image: shots.length ? shots.map(([n]) => `${SITE.url}/images/photo/${n}.webp`) : SITE.url + '/images/og.jpg', articleSection: p.cat,
       ...(tl.length ? { abstract: tl.join(' ') } : {}),
       about: terms.slice(0, 6).map(([t, en, d]) => ({ '@type': 'DefinedTerm', name: t, alternateName: en, description: d, inDefinedTermSet: SITE.url + '/glossary/' })) }] });
 }

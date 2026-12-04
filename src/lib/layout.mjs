@@ -3,11 +3,11 @@ import { esc } from './util.mjs';
 import { SITE, BUSINESS } from '../data/company.mjs';
 import { AUDIENCES, REGIONS } from '../data/extra.mjs';
 
-export const V = '20261204a'; // css·js 캐시 버전. 고칠 때마다 올린다.
+export const V = '20261205a'; // css·js 캐시 버전. 고칠 때마다 올린다.
 
 export const NAV = [
   ['/company/', '회사소개'], ['/business/', '사업분야'], ['/factory/', '생산·품질'],
-  ['/projects/', '시공실적'], ['/certifications/', '인증·등록'], ['/solutions/', '고객별 안내'], ['/insights/', '기술자료'],
+  ['/projects/', '시공실적'], ['/gallery/', '시공 사진'], ['/certifications/', '인증·등록'], ['/solutions/', '고객별 안내'], ['/insights/', '기술자료'],
 ];
 
 export const orgLd = () => ({
@@ -102,7 +102,7 @@ ${body}
         <p class="ft-tel"><a href="tel:${SITE.tel}" data-ev="tel">${SITE.tel}</a></p>
       </div>
       <nav class="ft-cols" aria-label="바닥 메뉴">
-        <div><b>회사</b><a href="/company/">회사소개</a><a href="/factory/">생산·품질</a><a href="/certifications/">인증·등록</a><a href="/projects/">시공실적</a><a href="/company/#location">오시는 길</a></div>
+        <div><b>회사</b><a href="/company/">회사소개</a><a href="/factory/">생산·품질</a><a href="/certifications/">인증·등록</a><a href="/projects/">시공실적</a><a href="/gallery/">시공 사진</a><a href="/company/#location">오시는 길</a></div>
         <div><b>사업분야</b>${BUSINESS.map(b => `<a href="/business/${b.slug}/">${b.name}</a>`).join('')}</div>
         <div><b>고객별 안내</b>${AUDIENCES.map(a => `<a href="/solutions/${a.slug}/">${a.name}</a>`).join('')}</div>
         <div><b>지역별 실적</b>${REGIONS.map(r => `<a href="/regions/${r.slug}/">${r.name}</a>`).join('')}</div>

@@ -33,4 +33,7 @@ J=[('curtain-wall','site-curved-glass','CW','커튼월','제작·시공','스틱
  ('solutions-architects','site-curved-glass','','설계사무소·CM','기술 협의','공법 · 단면 · 유리 · 접합부 상세'),
  ('solutions-owners','site-twostory-cw','','시행사·건축주','건물 한 동부터','사옥 · 공장 · 근생 · 모델하우스'),
  ('solutions-public','site-interior-frames','','공공기관·학교','창호·커튼월','직접생산확인 · KS 인증 제품')]
-for j in J: og(*j)
+J+=[('gallery','site-office-glass','','시공 사진','현장과 공장','커튼월 · 아파트 창호 · 상가 저층부')]
+import sys
+for j in J:
+    if len(sys.argv)<2 or j[0] in sys.argv[1:]: og(*j)
