@@ -5,9 +5,13 @@ import { layout, pageHead, cta } from './lib/layout.mjs';
 import { projectStats, sortProjects, projectRow, nowYm, postList, sortPosts } from './lib/render.mjs';
 import { SITE, HISTORY, CERTS, ENGINEERS, ORG, EQUIPMENT, BUSINESS, PROCESS, FAQ } from './data/company.mjs';
 import { USES } from './data/projects.mjs';
+import { AUDIENCES, REGIONS, OTHER_AREAS, BIZ_FAQ, QUALITY } from './data/extra.mjs';
+import { buildPages2 } from './pages2.mjs';
 
 const SZ = JSON.parse(fs.readFileSync(new URL('./data/imgsize.json', import.meta.url)));
 const pic = (name, alt, o = {}) => { const [w, h] = SZ[name] || []; return `<img src="/images/${o.dir || 'photo'}/${name}.webp" alt="${esc(alt)}" width="${w}" height="${h}"${o.cls ? ` class="${o.cls}"` : ''}${o.eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}>`; };
+const faqLd = (id, faq) => ({ '@type': 'FAQPage', '@id': id, mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
+const BIZ_POSTS = { 'curtain-wall': ['curtain-wall-types', 'curtain-wall-leak-prevention', 'mock-up-test', 'case-asan-centum'], 'aluminum-window': ['ks-f-3117-window-set', 'apartment-window-items', 'low-e-double-glazing', 'firefighter-access-window'], 'system-window': ['ks-f-3117-window-set', 'low-e-double-glazing', 'aluminum-finish'], 'metal-work': ['aluminum-finish', 'curtain-wall-leak-prevention', 'case-gwangju-lapenthill'], 'entrance': ['case-gwangju-lapenthill', 'low-e-double-glazing', 'estimate-checklist'] };
 const fig = (name, cap, o = {}) => `<figure class="fig${o.cls ? ' ' + o.cls : ''}">${pic(name, o.alt || cap)}<figcaption>${esc(cap)}</figcaption></figure>`;
 const U = SITE.url;
 
@@ -16,7 +20,7 @@ export function buildPages({ projects, posts }) {
   const st = projectStats(list), ym = nowYm();
   const top = st.clients.filter(c => c[1] >= 2);
   const feat = list.filter(p => p.featured).slice(0, 10);
-  const latest = sortPosts(posts).slice(0, 3);
+  const latest = [...sortPosts(posts).filter(p => p.cat === '시공 사례').slice(0, 1), ...sortPosts(posts).filter(p => p.cat !== '시공 사례')].slice(0, 6);
   const pages = [];
   const add = (o) => pages.push({ path: o.path, html: layout(o), title: o.title, desc: o.desc });
 
@@ -27,7 +31,8 @@ export function buildPages({ projects, posts }) {
     title: '진우시스템 | 커튼월·알루미늄 창호 제작·시공 전문건설업체',
     desc: `㈜진우시스템은 함평 자체 공장에서 커튼월과 알루미늄 창호를 제작해 전국 현장에 시공하는 금속구조물·창호공사 전문건설업체입니다. KS F 3117 인증, 주요 실적 ${st.total}건.`,
     keywords: '커튼월 시공업체, 알루미늄 창호 제작, AL창호 공사, 금속구조물창호공사업, 창호공사 협력업체, 광주 커튼월, 전남 창호공사, 유닛월, 커튼월룩, 진우시스템',
-    ld: [{ '@type': 'WebPage', '@id': U + '/#home', url: U + '/', name: '진우시스템', about: { '@id': U + '/#org' }, primaryImageOfPage: U + '/images/og.jpg' }],
+    head: '<link rel="preload" as="image" href="/images/photo/factory-exterior.webp" fetchpriority="high">\n',
+    ld: [{ '@type': 'WebPage', '@id': U + '/#home', url: U + '/', name: '진우시스템', about: { '@id': U + '/#org' }, primaryImageOfPage: U + '/images/og.jpg', significantLink: [...BUSINESS.map(b => U + '/business/' + b.slug + '/'), U + '/projects/', U + '/contact/'] }],
     body: `<section class="hero"><div class="wrap hero-in">
   <div class="hero-tx">
     <h1>커튼월과 알루미늄 창호,<br>공장에서 만들어<br>현장에서 끝냅니다</h1>
@@ -41,6 +46,14 @@ export function buildPages({ projects, posts }) {
   </div>
 </div>
 <div class="wrap"><ol class="tline" aria-label="주요 연혁">${tl.map(([y, t]) => `<li style="--x:${((y - tlFrom) / (tlTo - tlFrom) * 100).toFixed(1)}%"><b>${y}</b><span>${t}</span></li>`).join('')}</ol></div>
+<div class="wrap"><ul class="trust" aria-label="등록·인증">
+  <li><b>건설업 등록</b><span>금속창호·지붕건축물조립공사업</span></li>
+  <li><b>KS F 3117</b><span>알루미늄 단열창 KS 제품인증</span></li>
+  <li><b>Inno-Biz A</b><span>기술혁신형 중소기업</span></li>
+  <li><b>Main-Biz</b><span>경영혁신형 중소기업</span></li>
+  <li><b>ISO 45001</b><span>안전보건경영시스템</span></li>
+  <li><b>직접생산확인</b><span>금속제 창</span></li>
+</ul></div>
 </section>
 
 <section class="sec"><div class="wrap split">
@@ -62,6 +75,12 @@ export function buildPages({ projects, posts }) {
   </div>
 </div></section>
 
+<section class="sec sec-tight-t"><div class="wrap">
+  <h2>누가 맡기시나요</h2>
+  <p class="sec-lead">진우시스템에 공사를 맡기는 분들은 크게 네 부류입니다. 해당하는 안내에서 필요한 내용을 먼저 확인하세요.</p>
+  <div class="aud">${AUDIENCES.map(a => `<a class="aud-card" href="/solutions/${a.slug}/">${pic(a.photo, '')}<span class="aud-tx"><b>${esc(a.name)}</b><span>${esc(a.lead)}</span><small>관련 실적 ${list.filter(a.filter).length}건</small></span></a>`).join('')}</div>
+</div></section>
+
 <section class="sec sec-mist"><div class="wrap">
   <h2>사업분야</h2>
   <p class="sec-lead">창호와 맞닿는 외장까지 한 번에 맡기실 수 있습니다. 기호는 창호 도면에서 쓰는 약호입니다.</p>
@@ -81,13 +100,25 @@ export function buildPages({ projects, posts }) {
     <tbody>${feat.map(p => projectRow(p, ym)).join('')}</tbody></table></div>
 </div></section>
 
-<section class="sec"><div class="wrap">
+<section class="sec"><div class="wrap split">
+  <div>
+    <div class="sec-hd"><h2>지역별 실적</h2><a class="more" href="/regions/">지역별로 보기</a></div>
+    <ul class="regions regions-sm">${REGIONS.map(g => { const r = list.filter(p => g.areas.includes(p.region)); return `<li><a href="/regions/${g.slug}/"><b>${g.name}</b><span class="rg-n">${r.length}<small>건</small></span><span class="rg-a">${[...new Set(r.map(p => p.region))].join(' · ')}</span></a></li>`; }).join('')}</ul>
+  </div>
+  <div>
+    <h2>함께한 발주처</h2>
+    <p class="note" style="margin-top:0">공사지명원 실적표에 실린 발주처 ${st.clients.length}곳입니다.</p>
+    <ul class="wall">${st.clients.map(([c]) => `<li>${esc(c)}</li>`).join('')}</ul>
+  </div>
+</div></section>
+
+<section class="sec sec-mist"><div class="wrap">
   <div class="sec-hd"><h2>인증·등록</h2><a class="more" href="/certifications/">인증서 보기</a></div>
   <ul class="certs-mini">${CERTS.slice(0, 5).map(c => `<li><b>${c.name}</b><span>${c.body}</span></li>`).join('')}</ul>
 </div></section>
 
-<section class="sec sec-mist"><div class="wrap">
-  <div class="sec-hd"><h2>기술자료</h2><a class="more" href="/insights/">전체 글 보기</a></div>
+<section class="sec"><div class="wrap">
+  <div class="sec-hd"><h2>기술자료와 시공 사례</h2><a class="more" href="/insights/">전체 글 보기</a></div>
   ${postList(latest)}
 </div></section>
 ${cta()}` });
@@ -162,7 +193,7 @@ ${cta()}` });
 
   // ───────── 사업분야 (모음 + 분야별)
   trail = [['사업분야', '/business/']];
-  add({ path: '/business/', trail,
+  add({ path: '/business/', trail, image: '/images/og/business.jpg',
     title: '사업분야 — 커튼월·알루미늄 창호·시스템창호·금속 외장',
     desc: '진우시스템의 사업분야: 커튼월(스틱월·유닛월·커튼월룩), 알루미늄 창호, 시스템창호, 금속·외장 패널, 방풍실·유리도어. 제작부터 시공까지 직접 합니다.',
     keywords: '커튼월, 알루미늄 창호, 시스템창호, AL시트 패널, 방풍실, 금속구조물창호공사',
@@ -179,9 +210,12 @@ ${cta()}` });
   for (const b of BUSINESS) {
     const rel = list.filter(b.related).slice(0, 8);
     trail = [['사업분야', '/business/'], [b.name, `/business/${b.slug}/`]];
-    add({ path: `/business/${b.slug}/`, trail, title: b.title, keywords: b.kw,
+    const bfaq = BIZ_FAQ[b.slug] || [], bposts = (BIZ_POSTS[b.slug] || []).map(s => posts.find(p => p.slug === s)).filter(Boolean);
+    add({ path: `/business/${b.slug}/`, trail, title: b.title, keywords: b.kw, image: `/images/og/${b.slug}.jpg`,
       desc: `${b.lead} ㈜진우시스템이 자체 공장에서 제작하고 직접 시공합니다.`,
-      ld: [{ '@type': 'Service', '@id': `${U}/business/${b.slug}/#service`, name: b.title, serviceType: b.name, description: b.lead, url: `${U}/business/${b.slug}/`, provider: { '@id': U + '/#org' }, areaServed: { '@type': 'Country', name: '대한민국' } }],
+      ld: [{ '@type': 'Service', '@id': `${U}/business/${b.slug}/#service`, name: b.title, serviceType: b.name, description: b.lead, url: `${U}/business/${b.slug}/`, provider: { '@id': U + '/#org' }, areaServed: { '@type': 'Country', name: '대한민국' }, image: `${U}/images/og/${b.slug}.jpg`,
+        hasOfferCatalog: { '@type': 'OfferCatalog', name: b.name + ' 시공 범위', itemListElement: b.items.map(([t, d]) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: t, description: d } })) } },
+        ...(bfaq.length ? [faqLd(`${U}/business/${b.slug}/#faq`, bfaq)] : [])],
       body: `${pageHead(`<span class="code code-lg">${b.code}</span>${b.title}`, b.lead, trail)}
 <section class="sec"><div class="wrap split">
   <div class="prose">${b.intro.map(p => `<p>${p}</p>`).join('')}</div>
@@ -200,18 +234,20 @@ ${rel.length ? `<section class="sec sec-mist"><div class="wrap">
   <div class="sec-hd"><h2>관련 실적</h2><a class="more" href="/projects/">전체 실적 보기</a></div>
   <div class="tbl-wrap"><table class="ptable"><thead><tr><th scope="col">공사 기간</th><th scope="col">발주처</th><th scope="col">공사명</th><th scope="col">용도</th><th scope="col">지역</th></tr></thead><tbody>${rel.map(p => projectRow(p, ym)).join('')}</tbody></table></div>
 </div></section>` : ''}
+${bfaq.length ? `<section class="sec"><div class="wrap narrow"><h2>${b.name} 자주 묻는 질문</h2><div class="faq">${bfaq.map(([q, a]) => `<details><summary><h3>${esc(q)}</h3></summary><p>${esc(a)}</p></details>`).join('')}</div></div></section>` : ''}
+${bposts.length ? `<section class="sec sec-mist"><div class="wrap"><h2>함께 보면 좋은 자료</h2>${postList(bposts)}</div></section>` : ''}
 <section class="sec"><div class="wrap"><h2>다른 사업분야</h2><ul class="others">${BUSINESS.filter(x => x !== b).map(x => `<li><a href="/business/${x.slug}/"><span class="code">${x.code}</span>${x.name}</a></li>`).join('')}</ul></div></section>
 ${cta(`${b.name} 공사 견적이 필요하신가요?`)}` });
   }
 
   // ───────── 생산·설비
-  trail = [['생산·설비', '/factory/']];
-  add({ path: '/factory/', trail,
-    title: '생산·설비 — 함평 자체 공장과 가공 설비',
-    desc: '진우시스템 함평 공장의 생산 라인과 가공 설비. Elumatec·FOM 절단·가공 설비로 알루미늄 창호와 커튼월을 직접 생산합니다. 금속제 창 직접생산확인, KS F 3117 인증.',
-    keywords: '알루미늄 창호 공장, 커튼월 제작 공장, 창호 직접생산, Elumatec, FOM, 함평 공장',
-    ld: [{ '@type': 'WebPage', url: U + '/factory/', name: '진우시스템 생산·설비', about: { '@id': U + '/#org' } }],
-    body: `${pageHead('생산·설비', '자재 야적장과 생산 라인을 갖춘 함평 공장에서 절단·가공·조립을 직접 합니다.', trail)}
+  trail = [['생산·품질', '/factory/']];
+  add({ path: '/factory/', trail, image: '/images/og/factory.jpg',
+    title: '생산·품질관리 — 함평 자체 공장과 가공 설비',
+    desc: '진우시스템 함평 공장의 생산 라인, 가공 설비, 단계별 품질관리와 안전관리. Elumatec·FOM 설비로 알루미늄 창호와 커튼월을 직접 생산합니다. 직접생산확인, KS F 3117, ISO 45001.',
+    keywords: '알루미늄 창호 공장, 커튼월 제작 공장, 창호 직접생산, 창호 품질관리, Elumatec, FOM, 함평 공장',
+    ld: [{ '@type': 'WebPage', url: U + '/factory/', name: '진우시스템 생산·품질관리', about: { '@id': U + '/#org' } }],
+    body: `${pageHead('생산·품질관리', '자재 야적장과 생산 라인을 갖춘 함평 공장에서 절단·가공·조립을 직접 하고, 단계마다 확인한 뒤 내보냅니다.', trail)}
 <section class="sec"><div class="wrap">
   ${fig('factory-interior', '함평 공장 생산동 내부', { cls: 'fig-wide' })}
   <div class="split mt">
@@ -232,7 +268,20 @@ ${cta(`${b.name} 공사 견적이 필요하신가요?`)}` });
   <h2>제작 과정</h2>
   <div class="gal gal-3">${[['fab-steel-mullion', '스틸 보강재를 넣은 커튼월 멀리언'], ['fab-curved-assembly', '곡면 프레임 가조립'], ['fab-packed', '가공을 마치고 부위별로 묶은 부재'], ['fab-curved-frames', '출하를 기다리는 곡면 프레임'], ['shipping', '현장으로 나가는 자재'], ['site-material', '현장에 반입한 멀리언']].map(([n, c]) => fig(n, c)).join('')}</div>
 </div></section>
-<section class="sec"><div class="wrap">
+<section class="sec" id="quality"><div class="wrap split">
+  <div>
+    <h2>단계별 품질 확인</h2>
+    <p>KS 제품인증은 제품 시험만이 아니라 자재 관리, 공정 관리, 제품 검사, 설비 관리까지 심사합니다. 진우시스템은 KS 인증 공장으로서 아래 단계마다 확인하고 다음 단계로 넘깁니다.</p>
+    <ol class="steps steps-v">${QUALITY.map(([t, d]) => `<li><b>${t}</b><p>${d}</p></li>`).join('')}</ol>
+  </div>
+  <div>
+    <h2>안전 관리</h2>
+    <p>2026년 9월 ‘창호 제작 및 창호구조물 창호공사’ 범위로 ISO 45001 안전보건경영시스템 인증을 받았습니다. 공장 작업과 현장 설치 모두 이 체계 안에서 관리합니다.</p>
+    <ul class="dots"><li>현장 투입 전 안전교육과 보호구 지급</li><li>고소 작업·양중 작업 전 위험성 확인</li><li>원도급사 안전관리 기준과 약정 준수</li></ul>
+    <p><a class="more" href="/certifications/">인증·등록 현황 보기</a></p>
+  </div>
+</div></section>
+<section class="sec sec-mist"><div class="wrap">
   <h2>주요 설비</h2>
   <div class="tbl-wrap"><table><caption class="sr">공장 보유 설비 목록</caption><thead><tr><th scope="col">설비</th><th scope="col">제조사</th><th scope="col">용량</th><th scope="col">수량</th><th scope="col">쓰임</th></tr></thead>
   <tbody>${EQUIPMENT.map(([n, m, c, q, u]) => `<tr><th scope="row">${n}</th><td>${m}</td><td>${c || '—'}</td><td>${q}대</td><td>${u || ''}</td></tr>`).join('')}</tbody></table></div>
@@ -242,7 +291,7 @@ ${cta('공장 실사가 필요하신가요?', '협력업체 등록 심사를 위
 
   // ───────── 인증·등록
   trail = [['인증·등록', '/certifications/']];
-  add({ path: '/certifications/', trail,
+  add({ path: '/certifications/', trail, image: '/images/og/certifications.jpg',
     title: '인증·등록 현황 — KS F 3117, 이노비즈, ISO 45001',
     desc: '진우시스템의 건설업 등록과 인증 현황. 금속창호·지붕건축물조립공사업, KS 제품인증(KS F 3117 알루미늄 단열창), Inno-Biz, Main-Biz, ISO 45001, 직접생산확인증명.',
     keywords: 'KS F 3117 인증 업체, 이노비즈 창호, ISO 45001 창호공사, 직접생산확인 금속제창, 금속구조물창호공사업 등록',
@@ -297,6 +346,7 @@ ${cta('공장 실사가 필요하신가요?', '협력업체 등록 심사를 위
 <section class="sec"><div class="wrap split split-form">
   <form class="form" id="inq" novalidate>
     <fieldset><legend>연락받으실 분</legend>
+      <label>어떤 일을 하시나요<select name="role"><option value="">고르세요</option>${AUDIENCES.map(a => `<option value="${a.slug}">${a.name}</option>`).join('')}<option value="etc">기타</option></select></label>
       <div class="f2">
         <label>회사명 <em>필수</em><input name="company" required maxlength="60" autocomplete="organization"></label>
         <label>담당자 성함 <em>필수</em><input name="name" required maxlength="30" autocomplete="name"></label>
@@ -314,7 +364,7 @@ ${cta('공장 실사가 필요하신가요?', '협력업체 등록 심사를 위
       </div>
       <div class="f2">
         <label>예상 착수 시기<input name="schedule" maxlength="40" placeholder="예: 2027년 3월"></label>
-        <label>요청 종류<select name="kind"><option>견적 요청</option><option>협력업체 등록 서류 요청</option><option>기술 상담</option><option>기타</option></select></label>
+        <label>요청 종류<select name="kind"><option>견적 요청</option><option>회사소개서·지명원 요청</option><option>협력업체 등록 서류 요청</option><option>기술 상담</option><option>기타</option></select></label>
       </div>
       <label>문의 내용<textarea name="message" rows="6" maxlength="2000" placeholder="건물 용도와 규모, 창호 물량, 필요한 서류 등을 적어 주세요. 도면과 내역서는 담당자가 연락드릴 때 받는 방법을 안내합니다."></textarea></label>
     </fieldset>
@@ -366,5 +416,6 @@ ${cta('공장 실사가 필요하신가요?', '협력업체 등록 심사를 위
   pages.push({ path: '/404.html', title: '페이지를 찾을 수 없습니다', desc: '', raw: true, html: layout({ path: '/404', title: '페이지를 찾을 수 없습니다', desc: '주소가 바뀌었거나 없는 페이지입니다.', noindex: true,
     body: `<section class="sec"><div class="wrap narrow"><h1>페이지를 찾을 수 없습니다</h1><p class="lead">주소가 바뀌었거나 없는 페이지입니다. 아래에서 찾으시는 내용을 골라 주세요.</p><p class="hero-act"><a class="btn btn-p" href="/">홈으로</a><a class="btn" href="/projects/">시공실적</a><a class="btn" href="/contact/">견적 문의</a></p></div></section>` }) });
 
+  pages.push(...buildPages2({ list, posts }));
   return { pages, stats: st };
 }

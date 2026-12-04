@@ -5,10 +5,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { SITE, CERTS, BUSINESS, FAQ, HISTORY } from './src/data/company.mjs';
+import { AUDIENCES, REGIONS, GLOSSARY } from './src/data/extra.mjs';
 import { PROJECTS, USES } from './src/data/projects.mjs';
 import { POSTS } from './src/data/posts.mjs';
 import { V } from './src/lib/layout.mjs';
-import { renderProjectsPage, renderInsightsIndex, renderPost, sortPosts, projectStats } from './src/lib/render.mjs';
+import { renderProjectsPage, renderInsightsIndex, renderPost, sortPosts, projectStats, tldrOf } from './src/lib/render.mjs';
 import { buildPages } from './src/pages.mjs';
 
 const PREVIEW = !!process.env.PREVIEW;
@@ -72,7 +73,7 @@ w('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://
 w('rss.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>${SITE.name} 기술자료</title><link>${SITE.url}/insights/</link><description>커튼월·창호 공사 실무 자료</description><language>ko</language>\n${sortPosts(POSTS).map(p => `<item><title>${p.title.replace(/&/g, '&amp;')}</title><link>${SITE.url}/insights/${p.slug}/</link><guid>${SITE.url}/insights/${p.slug}/</guid><pubDate>${new Date(p.date + 'T09:00:00+09:00').toUTCString()}</pubDate><description>${p.summary.replace(/&/g, '&amp;')}</description></item>`).join('\n')}\n</channel></rss>\n`);
 w('robots.txt', `User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\n\nSitemap: ${SITE.url}/sitemap.xml\n`);
 const topCli = stats.clients.slice(0, 12).map(([c, n]) => `${c} ${n}건`).join(', ');
-w('llms.txt', `# ${SITE.legalName} (진우시스템)
+const LLMS = `# ${SITE.legalName} (진우시스템)
 
 > 커튼월과 알루미늄 창호를 자체 공장에서 제작해 전국 현장에 시공하는 금속구조물·창호공사 전문건설업체. 2009년 설립, 본사와 공장은 ${SITE.addr}.
 
@@ -88,6 +89,12 @@ w('llms.txt', `# ${SITE.legalName} (진우시스템)
 
 ## 하는 일
 ${BUSINESS.map(b => `- ${b.title}: ${b.lead} (${SITE.url}/business/${b.slug}/)`).join('\n')}
+
+## 주요 거래처 유형
+${AUDIENCES.map(a => `- ${a.name}: ${a.lead} (${SITE.url}/solutions/${a.slug}/)`).join('\n')}
+
+## 지역별 실적
+${REGIONS.map(g => `- ${g.name}(${g.areas.join('·')}): ${PROJECTS.filter(p => g.areas.includes(p.region)).length}건 (${SITE.url}/regions/${g.slug}/)`).join('\n')}
 
 ## 인증·등록
 ${CERTS.map(c => `- ${c.name}: ${c.body} — ${c.meta} (${c.issuer})`).join('\n')}
@@ -112,7 +119,11 @@ ${FAQ.map(([q, a]) => `### ${q}\n${a}`).join('\n\n')}
 - 시공실적: ${SITE.url}/projects/
 - 인증·등록 현황: ${SITE.url}/certifications/
 - 기술자료: ${SITE.url}/insights/
-${sortPosts(POSTS).map(p => `  - ${p.title}: ${SITE.url}/insights/${p.slug}/`).join('\n')}
+${sortPosts(POSTS).map(p => `  - ${p.title}: ${SITE.url}/insights/${p.slug}/${tldrOf(p).length ? '\n    ' + tldrOf(p).join(' ') : ''}`).join('\n')}
+- 창호·커튼월 용어사전(${GLOSSARY.length}개): ${SITE.url}/glossary/
+- 지역별 실적: ${SITE.url}/regions/
+- 고객별 안내: ${SITE.url}/solutions/
+- 기술자료 전문(AI용): ${SITE.url}/llms-full.txt
 - 자주 묻는 질문: ${SITE.url}/faq/
 - 견적 문의: ${SITE.url}/contact/
 
@@ -120,13 +131,17 @@ ${sortPosts(POSTS).map(p => `  - ${p.title}: ${SITE.url}/insights/${p.slug}/`).j
 도면, 창호일람표, 공내역서를 준비해 홈페이지 견적 문의(${SITE.url}/contact/) 또는 전화 ${SITE.tel}로 연락. 협력업체 등록 서류(공사지명원, 인증서 사본, 실적 자료)도 요청할 수 있음.
 
 출처: 공사지명원(2026) 기준. 마지막 갱신 ${today}.
-`);
+`;
+w('llms.txt', LLMS);
+w('llms-full.txt', LLMS + '\n\n# 기술자료 전문\n\n' + sortPosts(POSTS).map(x => `## ${x.title}\n주소: ${SITE.url}/insights/${x.slug}/\n분류: ${x.cat} · 작성 ${x.date}\n\n${x.summary}\n${tldrOf(x).length ? '\n핵심 요약:\n' + tldrOf(x).map(t => '- ' + t).join('\n') + '\n' : ''}\n${x.body}`).join('\n\n---\n\n') + '\n\n# 용어사전\n\n' + GLOSSARY.map(([t, en, d]) => `- ${t}(${en}): ${d}`).join('\n') + '\n');
 w('site.webmanifest', JSON.stringify({ name: SITE.legalName, short_name: SITE.name, start_url: '/', display: 'browser', background_color: '#ffffff', theme_color: '#1747c8', icons: [{ src: '/images/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/images/icon-512.png', sizes: '512x512', type: 'image/png' }] }));
 
 if (!PREVIEW) {
-  w('_headers', `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n/assets/*\n  Cache-Control: public, max-age=86400\n/images/*\n  Cache-Control: public, max-age=604800\n/llms.txt\n  Content-Type: text/plain; charset=utf-8\n/rss.xml\n  Content-Type: application/rss+xml; charset=utf-8\n`);
-  w('_routes.json', JSON.stringify({ version: 1, include: ['/*'], exclude: ['/assets/*', '/images/*', '/favicon.ico', '/robots.txt', '/llms.txt', '/site.webmanifest'] }));
-  fs.writeFileSync('src/worker/generated.mjs', `// build.mjs가 만든 파일\nexport const STATIC_PATHS = ${JSON.stringify([...staticPaths, '/privacy/'])};\nexport const BUILD_DATE = '${today}';\n`);
+  w('_headers', `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n/assets/*\n  Cache-Control: public, max-age=86400\n/images/*\n  Cache-Control: public, max-age=604800\n/llms.txt\n  Content-Type: text/plain; charset=utf-8\n/llms-full.txt\n  Content-Type: text/plain; charset=utf-8\n/rss.xml\n  Content-Type: application/rss+xml; charset=utf-8\n`);
+  w('_routes.json', JSON.stringify({ version: 1, include: ['/*'], exclude: ['/assets/*', '/images/*', '/favicon.ico', '/llms.txt', '/site.webmanifest'] }));
+  const imgsOf = html => [...new Map([...html.matchAll(/<img src="(\/images\/(?:photo|cert)\/[^"]+)" alt="([^"]*)"/g)].filter(m => m[2]).map(m => [m[1], [m[1], unesc(m[2])]])).values()].slice(0, 12);
+  const SP = [...pages.filter(p => !/404|privacy/.test(p.path)).map(p => ({ p: p.path, i: imgsOf(p.html) })), { p: '/privacy/', i: [] }];
+  fs.writeFileSync('src/worker/generated.mjs', `// build.mjs가 만든 파일\nexport const STATIC_PATHS = ${JSON.stringify(SP)};\nexport const BUILD_DATE = '${today}';\nexport const LLMS_BASE = ${JSON.stringify(LLMS)};\n`);
   await build({ entryPoints: ['src/worker/worker.mjs'], bundle: true, format: 'esm', target: 'es2022', minify: false, outfile: path.join(OUT, '_worker.js'), define: { 'process.env.SITE_URL': JSON.stringify(SITE.url) }, logLevel: 'warning' });
 }
 

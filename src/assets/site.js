@@ -34,9 +34,9 @@
   if (pf && pt) {
     var rows = $$('tbody tr', pt), chips = $$('#cli-chips .chip'), cnt = $('#pcount'), cli = '';
     var apply = function () {
-      var u = pf.u.value, y = pf.y.value, q = pf.q.value.trim().toLowerCase(), n = 0;
+      var u = pf.u.value, g = pf.g ? pf.g.value : '', y = pf.y.value, q = pf.q.value.trim().toLowerCase(), n = 0;
       rows.forEach(function (r) {
-        var ok = (!u || r.dataset.u === u) && (!y || r.dataset.y === y) && (!cli || r.dataset.c === cli) && (!q || r.textContent.toLowerCase().indexOf(q) > -1);
+        var ok = (!u || r.dataset.u === u) && (!g || r.dataset.g === g) && (!y || r.dataset.y === y) && (!cli || r.dataset.c === cli) && (!q || r.textContent.toLowerCase().indexOf(q) > -1);
         r.hidden = !ok; if (ok) n++;
       });
       cnt.textContent = n + '건' + (cli ? ' · ' + cli : '');
@@ -51,6 +51,7 @@
   // 견적 문의
   var f = $('#inq');
   if (f) {
+    try { var rq = new URLSearchParams(location.search).get('role'); if (rq && f.role) f.role.value = rq; } catch (e) {}
     var msg = $('#inq-msg'), btn = $('button[type=submit]', f);
     var say = function (t, c) { msg.textContent = t; msg.className = 'form-msg ' + (c || ''); };
     f.addEventListener('submit', function (e) {

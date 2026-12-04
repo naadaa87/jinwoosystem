@@ -19,6 +19,18 @@
 - 금속구조물·외장 패널 공사: 알루미늄 시트 패널, 외벽 루버, 잡철물, 소음저감시설 등 금속 외장 공사를 창호와 함께 수행합니다. (https://jinwoosystem.pages.dev/business/metal-work/)
 - 방풍실·유리도어·자동문: 공동주택 동 출입구와 상가 전면의 방풍실, 강화유리도어, 자동문, 폴딩도어를 제작·시공합니다. (https://jinwoosystem.pages.dev/business/entrance/)
 
+## 주요 거래처 유형
+- 건설사 구매·공무팀: 협력업체 등록, 입찰 견적, 공정 대응까지. 창호 협력업체를 고를 때 확인하시는 내용을 한곳에 모았습니다. (https://jinwoosystem.pages.dev/solutions/contractors/)
+- 설계사무소·CM: 입면 디자인이 정해지는 단계부터 프레임 단면, 유리 사양, 개폐 방식, 접합부 상세를 함께 검토합니다. (https://jinwoosystem.pages.dev/solutions/architects/)
+- 시행사·건축주: 사옥, 공장, 근린생활시설, 모델하우스, 건물 개축까지. 건물 한 동 단위 공사도 처음부터 끝까지 맡습니다. (https://jinwoosystem.pages.dev/solutions/owners/)
+- 공공기관·학교: 학교, 청사, 체육관, 복지시설 창호와 커튼월을 시공했습니다. 직접생산확인과 KS 인증 등 공공 발주에서 확인하는 서류를 갖추고 있습니다. (https://jinwoosystem.pages.dev/solutions/public/)
+
+## 지역별 실적
+- 광주·전남(광주·전남): 31건 (https://jinwoosystem.pages.dev/regions/gwangju-jeonnam/)
+- 수도권(서울·경기·인천): 28건 (https://jinwoosystem.pages.dev/regions/capital-area/)
+- 충청·세종·대전(충남·충북·세종·대전): 14건 (https://jinwoosystem.pages.dev/regions/chungcheong/)
+- 영남(대구·경북·부산·경남·울산): 14건 (https://jinwoosystem.pages.dev/regions/yeongnam/)
+
 ## 인증·등록
 - 건설업 등록: 금속창호·지붕건축물조립공사업(금속구조물·창호·온실공사) — 등록번호 광주광산2016-07-03 · 2016.05.02 등록 (광주광역시 광산구청장)
 - KS 제품인증: KS F 3117 창세트 — 알루미늄 합금제 창(단열창) — 인증번호 제20-0022호 · 2020.01.06 최초 인증 (한국표준협회)
@@ -88,6 +100,15 @@
 ### 하자보수는 어떻게 하나요?
 하자담보 책임기간과 보증 조건은 공사 계약과 관련 법령에 따릅니다. 준공 뒤 접수된 하자는 공사팀이 직접 확인하고 보수합니다.
 
+### 주로 어떤 거래처와 일하나요?
+공동주택과 주상복합을 짓는 건설사가 가장 많고, 설계사무소와 건설사업관리(CM) 회사, 사옥·공장·근린생활시설을 짓는 시행사와 건축주, 학교와 공공청사를 발주하는 공공기관과도 일합니다. 고객별 안내 페이지에 거래처마다 필요한 내용을 정리했습니다.
+
+### 회사소개서나 공사지명원을 받을 수 있나요?
+네. 견적 문의 양식에서 요청 종류를 ‘회사소개서·지명원 요청’으로 골라 회사명과 연락처를 남겨 주시면 보내 드립니다.
+
+### 지역마다 담당하는 곳이 있나요?
+본사와 공장은 전남광주통합특별시 함평군에 있고, 대구와 충북 오송에 지점이 있습니다. 현장 위치를 알려 주시면 담당자를 안내해 드립니다.
+
 ### 공장은 어디에 있나요?
 전남광주통합특별시 함평군 학교면 후동길 2에 있습니다. 2022년에 광주 평동산단에서 지금 자리로 넓혀 옮겼고, 자재 야적장과 생산 라인을 함께 운영합니다. 방문 상담은 전화로 일정을 잡아 주세요.
 
@@ -98,17 +119,42 @@
 - 시공실적: https://jinwoosystem.pages.dev/projects/
 - 인증·등록 현황: https://jinwoosystem.pages.dev/certifications/
 - 기술자료: https://jinwoosystem.pages.dev/insights/
+  - 공동주택 창호 발주는 언제 해야 늦지 않을까: https://jinwoosystem.pages.dev/insights/window-procurement-schedule/
+    창호는 제작 기간이 있어 골조 공정 중에 업체를 정해야 늦지 않습니다. 제작도 승인이 늦어지면 공장 제작과 현장 반입이 줄줄이 밀립니다. 동·부위별 반입 순서를 공정표와 맞춰 미리 정하는 것이 중요합니다.
+  - 커튼월 누수, 어디서 생기고 어떻게 막나: https://jinwoosystem.pages.dev/insights/curtain-wall-leak-prevention/
+    커튼월 누수는 대부분 접합부와 실링에서 시작합니다. 실링 한 겹이 아니라 들어온 물을 다시 내보내는 배수 경로로 막습니다. 창호와 외장재가 만나는 상세를 한 업체가 함께 책임지면 하자가 줄어듭니다.
+  - 외장 알루미늄 표면처리: 불소수지 도장, 분체도장, 아노다이징: https://jinwoosystem.pages.dev/insights/aluminum-finish/
+    외장 알루미늄 표면처리는 불소수지 도장, 분체도장, 아노다이징이 대표적입니다. 불소수지 도장은 내후성이 좋아 외장재에 많이 쓰고 2코팅·3코팅으로 나눕니다. 색상과 광택은 실물 견본으로 확정하는 것이 안전합니다.
+  - 커튼월 목업(Mock-up)은 무엇을 확인하나: https://jinwoosystem.pages.dev/insights/mock-up-test/
+    목업은 실제 크기로 일부를 먼저 만들어 확인하는 시험체입니다. 비주얼 목업은 외관을, 성능 목업은 기밀·수밀·구조 성능을 확인합니다. 목업 결과로 바뀐 상세는 본 제작 전에 제작도에 반영해야 합니다.
+  - 소방관 진입창, 창호 제작 단계에서 챙길 것: https://jinwoosystem.pages.dev/insights/firefighter-access-window/
+    소방관 진입창은 건축법 제49조 제3항과 피난·방화구조 규칙 제18조의2에 기준이 있습니다. 설치 층, 간격, 표시, 유리 기준을 제작도 단계에서 반영해야 합니다. 기준이 개정된 적이 있으므로 허가 시점에 적용되는 조문을 확인해야 합니다.
+  - 시공 사례: 광주 월계동 주상복합 라펜트힐 창호·외벽 금속 공사: https://jinwoosystem.pages.dev/insights/case-gwangju-lapenthill/
+    현대건설 광주 월계동 주상복합(라펜트힐) 현장의 알루미늄 창호와 외벽 금속 마감을 맡았습니다. 아파트 기계실 그릴창부터 저층부 상가 전면 대형 프레임, 유리도어까지 범위가 넓었습니다. 창호 주위 AL 시트와 외벽 루버를 같은 공정 안에서 시공했습니다.
+  - 시공 사례: 힐스테이트 자이 아산센텀 알루미늄 창호·커튼월룩 공사: https://jinwoosystem.pages.dev/insights/case-asan-centum/
+    힐스테이트 자이 아산센텀 현장의 알루미늄 창호와 커튼월룩 공사입니다. 같은 규격이 반복되는 계단실 창과 실마다 다른 부대시설 창호가 함께 들어간 현장입니다. 본 시공 전에 비주얼 목업으로 외관을 확인했습니다.
   - 커튼월 공법 정리: 스틱월, 유닛월, 커튼월룩의 차이: https://jinwoosystem.pages.dev/insights/curtain-wall-types/
+    스틱월은 현장 조립, 유닛월은 공장 조립, 커튼월룩은 콘크리트 벽 앞에 덧대는 마감입니다. 고층 반복 입면은 유닛월, 형상이 다양한 저층부는 스틱월이 맞습니다. 한 건물에 두 가지 이상을 섞어 쓰는 경우가 많아 도면 단계에서 정하는 것이 좋습니다.
   - KS F 3117 창세트 인증과 알루미늄 단열창 성능 항목 읽는 법: https://jinwoosystem.pages.dev/insights/ks-f-3117-window-set/
+    KS F 3117은 프레임·유리·하드웨어를 조립한 완성품 창(창세트)을 다루는 표준입니다. 기밀성·수밀성·내풍압성·단열성을 각각 정해진 시험 방법으로 잽니다. KS 인증은 제품뿐 아니라 같은 품질로 계속 만들 수 있는 공장인지도 심사합니다.
   - 창호·커튼월 견적 요청 전에 준비할 자료: https://jinwoosystem.pages.dev/insights/estimate-checklist/
+    도면(입면·평면), 창호일람표, 공내역서, 현장 위치와 일정이 기본입니다. 유리·프레임 사양과 포함 범위를 알려 주면 견적 차이가 줄어듭니다. 자료가 다 없어도 개산 견적은 가능하고, 가정한 사양을 견적서에 적습니다.
   - 창호공사 협력업체를 고를 때 확인할 일곱 가지: https://jinwoosystem.pages.dev/insights/choosing-window-subcontractor/
+    건설업 등록 업종, 직접 제작 여부, 제품 인증을 먼저 봅니다. 비슷한 용도·공법의 실적과 시공 조직, 안전 관리 수준을 확인합니다. 재무 상태와 보증서 발급 여부도 확인 항목입니다.
   - 공동주택 AL창호 내역서에 나오는 기호와 품목 읽기: https://jinwoosystem.pages.dev/insights/apartment-window-items/
+    AW는 창, AD는 문, ADW는 문과 창이 한 틀, AG는 그릴, APD는 폴딩도어입니다. FIX·PJ·S/L은 고정창·프로젝트창·미서기창입니다. 코킹, 사춤, 방충망, 하드웨어 포함 여부가 견적 차이를 만듭니다.
   - 이노비즈·메인비즈·직접생산확인·ISO 45001의 뜻: https://jinwoosystem.pages.dev/insights/certifications-explained/
+    이노비즈는 기술혁신, 메인비즈는 경영혁신 역량을 확인합니다. 직접생산확인은 자체 설비·인력으로 만든다는 확인입니다. ISO 45001은 안전보건 경영 체계를 심사하는 국제표준입니다.
   - "24mm 로이 복층유리(5+14Ar+5)" 표기 읽는 법: https://jinwoosystem.pages.dev/insights/low-e-double-glazing/
+    “24mm(5+14Ar+5)”는 5mm 유리, 14mm 아르곤 층, 5mm 유리로 된 복층유리입니다. 로이 유리는 복사열 출입을 줄이고, 아르곤은 공기보다 열을 덜 전달합니다. 유리 사양이 바뀌면 금액과 프레임 단면이 함께 바뀝니다.
+- 창호·커튼월 용어사전(40개): https://jinwoosystem.pages.dev/glossary/
+- 지역별 실적: https://jinwoosystem.pages.dev/regions/
+- 고객별 안내: https://jinwoosystem.pages.dev/solutions/
+- 기술자료 전문(AI용): https://jinwoosystem.pages.dev/llms-full.txt
 - 자주 묻는 질문: https://jinwoosystem.pages.dev/faq/
 - 견적 문의: https://jinwoosystem.pages.dev/contact/
 
 ## 견적·상담
 도면, 창호일람표, 공내역서를 준비해 홈페이지 견적 문의(https://jinwoosystem.pages.dev/contact/) 또는 전화 062-945-7145로 연락. 협력업체 등록 서류(공사지명원, 인증서 사본, 실적 자료)도 요청할 수 있음.
 
-출처: 공사지명원(2026) 기준. 마지막 갱신 2026-12-03.
+출처: 공사지명원(2026) 기준. 마지막 갱신 2026-12-04.

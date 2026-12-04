@@ -1,12 +1,13 @@
 // 모든 페이지가 쓰는 틀. 빌드(build.mjs)와 Worker(글·실적 서버 렌더링)가 같이 쓴다.
 import { esc } from './util.mjs';
-import { SITE } from '../data/company.mjs';
+import { SITE, BUSINESS } from '../data/company.mjs';
+import { AUDIENCES, REGIONS } from '../data/extra.mjs';
 
-export const V = '20261203a'; // css·js 캐시 버전. 고칠 때마다 올린다.
+export const V = '20261204a'; // css·js 캐시 버전. 고칠 때마다 올린다.
 
 export const NAV = [
-  ['/company/', '회사소개'], ['/business/', '사업분야'], ['/factory/', '생산·설비'],
-  ['/projects/', '시공실적'], ['/certifications/', '인증·등록'], ['/insights/', '기술자료'],
+  ['/company/', '회사소개'], ['/business/', '사업분야'], ['/factory/', '생산·품질'],
+  ['/projects/', '시공실적'], ['/certifications/', '인증·등록'], ['/solutions/', '고객별 안내'], ['/insights/', '기술자료'],
 ];
 
 export const orgLd = () => ({
@@ -18,7 +19,11 @@ export const orgLd = () => ({
   telephone: '+82-' + SITE.tel.replace(/^0/, ''), faxNumber: '+82-' + SITE.fax.replace(/^0/, ''),
   ...(SITE.email ? { email: SITE.email } : {}),
   address: { '@type': 'PostalAddress', addressCountry: 'KR', addressRegion: SITE.region, addressLocality: SITE.locality, streetAddress: SITE.street },
-  areaServed: { '@type': 'Country', name: '대한민국' },
+  areaServed: [{ '@type': 'Country', name: '대한민국' }, ...['광주광역시', '전라남도', '경기도', '인천광역시', '서울특별시', '충청남도', '충청북도', '세종특별자치시', '대전광역시', '대구광역시', '경상북도', '부산광역시', '경상남도', '울산광역시', '전북특별자치도', '강원특별자치도', '제주특별자치도'].map(name => ({ '@type': 'AdministrativeArea', name }))],
+  identifier: { '@type': 'PropertyValue', propertyID: '사업자등록번호', value: SITE.bizNo },
+  location: [{ '@type': 'Place', name: '본사·공장', address: SITE.addr }, ...SITE.branches.map(b => ({ '@type': 'Place', name: b }))],
+  hasOfferCatalog: { '@type': 'OfferCatalog', name: '진우시스템 사업분야', itemListElement: BUSINESS.map(b => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: b.title, url: SITE.url + '/business/' + b.slug + '/' } })) },
+  audience: AUDIENCES.map(a => ({ '@type': 'BusinessAudience', audienceType: a.name })),
   knowsAbout: ['커튼월', '유닛월', '커튼월룩', '알루미늄 창호', '알루미늄 단열창', '시스템창호', '방풍실', 'AL 시트 패널', '알루미늄 루버', '금속구조물·창호공사'],
   hasCredential: [
     ['건설업 등록: 금속창호·지붕건축물조립공사업', '광주광역시 광산구'], ['KS 제품인증 KS F 3117 창세트(알루미늄 단열창)', '한국표준협회'],
@@ -30,7 +35,7 @@ export const crumbLd = (trail) => ({ '@type': 'BreadcrumbList', itemListElement:
 
 const mark = `<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3"/><path d="M13 2v28M2 19h28" stroke="currentColor" stroke-width="3"/><rect x="16" y="5" width="11" height="11" fill="currentColor" opacity=".18"/></svg>`;
 
-export function layout({ path, title, desc, keywords = '', body, ld = [], trail = [], type = 'website', image = '/images/og.jpg', noindex = false, cls = '', head = '' }) {
+export function layout({ path, title, desc, keywords = '', body, ld = [], trail = [], type = 'website', image = '/images/og.jpg', noindex = false, cls = '', head = '', modified = '' }) {
   const url = SITE.url + path;
   const fullTitle = path === '/' ? title : `${title} | ${SITE.name}`;
   const graph = { '@context': 'https://schema.org', '@graph': [orgLd(),
@@ -53,6 +58,9 @@ ${keywords ? `<meta name="keywords" content="${esc(keywords)}">\n` : ''}<meta na
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(url)}">
 <meta property="og:image" content="${esc(SITE.url + image)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(fullTitle)}">${modified ? `\n<meta property="article:modified_time" content="${modified}">` : ''}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#ffffff">
@@ -61,6 +69,7 @@ ${keywords ? `<meta name="keywords" content="${esc(keywords)}">\n` : ''}<meta na
 <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" title="AI용 회사 요약" href="/llms.txt">
 <link rel="alternate" type="application/rss+xml" title="${esc(SITE.name)} 기술자료" href="/rss.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -87,12 +96,17 @@ ${body}
 <footer class="ft">
   <div class="wrap">
     <div class="ft-top">
-      <div>
+      <div class="ft-about">
         <p class="ft-name">${esc(SITE.legalName)}</p>
         <p>커튼월·알루미늄 창호 제작·시공<br>금속구조물·창호공사 전문건설업</p>
+        <p class="ft-tel"><a href="tel:${SITE.tel}" data-ev="tel">${SITE.tel}</a></p>
       </div>
-      <nav class="ft-nav" aria-label="바닥 메뉴">
-        ${NAV.map(([p, n]) => `<a href="${p}">${n}</a>`).join('')}<a href="/faq/">자주 묻는 질문</a><a href="/contact/">견적 문의</a>
+      <nav class="ft-cols" aria-label="바닥 메뉴">
+        <div><b>회사</b><a href="/company/">회사소개</a><a href="/factory/">생산·품질</a><a href="/certifications/">인증·등록</a><a href="/projects/">시공실적</a><a href="/company/#location">오시는 길</a></div>
+        <div><b>사업분야</b>${BUSINESS.map(b => `<a href="/business/${b.slug}/">${b.name}</a>`).join('')}</div>
+        <div><b>고객별 안내</b>${AUDIENCES.map(a => `<a href="/solutions/${a.slug}/">${a.name}</a>`).join('')}</div>
+        <div><b>지역별 실적</b>${REGIONS.map(r => `<a href="/regions/${r.slug}/">${r.name}</a>`).join('')}</div>
+        <div><b>자료</b><a href="/insights/">기술자료</a><a href="/glossary/">창호·커튼월 용어사전</a><a href="/faq/">자주 묻는 질문</a><a href="/contact/">견적 문의</a></div>
       </nav>
     </div>
     <dl class="titleblock">

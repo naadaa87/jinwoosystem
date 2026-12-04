@@ -6,9 +6,10 @@ import { POSTS } from '../data/posts.mjs';
 import { SITE } from '../data/company.mjs';
 import { renderProjectsPage, renderInsightsIndex, renderPost, sortPosts } from '../lib/render.mjs';
 import { esc } from '../lib/util.mjs';
-import { STATIC_PATHS, BUILD_DATE } from './generated.mjs';
+import { STATIC_PATHS, BUILD_DATE, LLMS_BASE } from './generated.mjs';
+import { tldrOf } from '../lib/render.mjs';
 
-const SEED_REV = '1';
+const SEED_REV = '2'; // 기본 글이 늘어나면 올린다. 이미 있는 글(관리자가 고친 글)은 덮어쓰지 않는다.
 const J = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h } });
 const bad = (m, s = 400) => J({ error: m }, s);
 const kst = (t = Date.now()) => new Date(t + 9 * 3600e3);
@@ -39,18 +40,26 @@ const SCHEMA = [
 ];
 const insProject = (db, p) => db.prepare(`INSERT OR REPLACE INTO projects (id,no,client,name,amount,start,"end",use,region,works,featured,hidden,photo) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
   .bind(p.id, p.no || 0, p.client, p.name, p.amount || 0, p.start, p.end, p.use, p.region || '', p.works || '', p.featured ? 1 : 0, p.hidden ? 1 : 0, p.photo || '');
-const insPost = (db, p) => db.prepare(`INSERT OR REPLACE INTO posts (slug,title,summary,body,cat,date,published,updated) VALUES (?,?,?,?,?,?,?,?)`)
-  .bind(p.slug, p.title, p.summary || '', p.body || '', p.cat || '기술자료', p.date, p.published === 0 ? 0 : 1, p.updated || p.date);
+const tl = p => (Array.isArray(p.tldr) ? p.tldr.join('\n') : String(p.tldr || ''));
+const insPost = (db, p, mode = 'REPLACE') => db.prepare(`INSERT OR ${mode} INTO posts (slug,title,summary,body,cat,date,published,updated,tldr) VALUES (?,?,?,?,?,?,?,?,?)`)
+  .bind(p.slug, p.title, p.summary || '', p.body || '', p.cat || '기술자료', p.date, p.published === 0 ? 0 : 1, p.updated || p.date, tl(p));
+const MIGRATIONS = [`ALTER TABLE posts ADD COLUMN tldr TEXT DEFAULT ''`, `ALTER TABLE inquiries ADD COLUMN role TEXT DEFAULT ''`];
 async function init(env) {
   if (!env.DB) return false;
   if (!ready) ready = (async () => {
     await env.DB.batch(SCHEMA.map(s => env.DB.prepare(s)));
+    for (const m of MIGRATIONS) { try { await env.DB.prepare(m).run(); } catch (e) { /* 이미 있는 열 */ } }
     const s = await env.DB.prepare(`SELECT v FROM settings WHERE k='seeded'`).first();
     if (!s) {
       await env.DB.batch([...PROJECTS.map(p => insProject(env.DB, p)), ...POSTS.map(p => insPost(env.DB, p)),
-        env.DB.prepare(`INSERT OR REPLACE INTO settings (k,v) VALUES ('seeded',?)`).bind(SEED_REV),
-        env.DB.prepare(`INSERT OR IGNORE INTO settings (k,v) VALUES ('secret',?)`).bind(rnd(32))]);
+        env.DB.prepare(`INSERT OR REPLACE INTO settings (k,v) VALUES ('seeded',?)`).bind(SEED_REV)]);
+    } else if (s.v !== SEED_REV) {
+      await env.DB.batch([...POSTS.map(p => insPost(env.DB, p, 'IGNORE')),
+        ...POSTS.map(p => env.DB.prepare(`UPDATE posts SET tldr=? WHERE slug=? AND (tldr IS NULL OR tldr='')`).bind(tl(p), p.slug)),
+        env.DB.prepare(`INSERT OR REPLACE INTO settings (k,v) VALUES ('seeded',?)`).bind(SEED_REV)]);
     }
+    await env.DB.batch([env.DB.prepare(`INSERT OR IGNORE INTO settings (k,v) VALUES ('secret',?)`).bind(rnd(32)),
+      env.DB.prepare(`INSERT OR IGNORE INTO settings (k,v) VALUES ('indexnow_key',?)`).bind([...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''))]);
     return true;
   })().catch(e => { ready = null; throw e; });
   return ready;
@@ -128,7 +137,7 @@ async function inquiry(req, env, ctx) {
   let d; try { d = await req.json(); } catch (e) { return bad('내용을 읽지 못했습니다.'); }
   if (d.website) return J({ ok: true, id: 'Q000000-0000' }); // 스팸 방지 숨은 칸
   const r = { company: clip(d.company, 60), name: clip(d.name, 30), phone: clip(d.phone, 20), email: clip(d.email, 80), site: clip(d.site, 80), location: clip(d.location, 60),
-    works: (Array.isArray(d.works) ? d.works : []).map(w => clip(w, 20)).slice(0, 8).join(', '), schedule: clip(d.schedule, 40), kind: clip(d.kind, 30) || '견적 요청', message: clip(d.message, 2000) };
+    works: (Array.isArray(d.works) ? d.works : []).map(w => clip(w, 20)).slice(0, 8).join(', '), schedule: clip(d.schedule, 40), kind: clip(d.kind, 30) || '견적 요청', message: clip(d.message, 2000), role: clip(d.role, 20).replace(/[^a-z]/g, '') };
   if (!r.company || !r.name || !/^[0-9+\-() ]{8,20}$/.test(r.phone)) return bad('회사명, 담당자 성함, 연락처를 확인해 주세요.');
   if (r.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.email)) return bad('이메일 주소 형식을 확인해 주세요.');
   const day = today(), ik = 'lim:inq:' + await ipKey(req);
@@ -138,15 +147,29 @@ async function inquiry(req, env, ctx) {
   if (dup) return J({ ok: true, id: dup.id });
   const id = 'Q' + day.slice(2).replace(/-/g, '') + '-' + String(Math.floor(1000 + Math.random() * 9000));
   await env.DB.batch([
-    env.DB.prepare(`INSERT INTO inquiries (id,created,company,name,phone,email,site,location,works,schedule,kind,message,status,memo,updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'new','',?)`)
-      .bind(id, nowIso(), r.company, r.name, r.phone, r.email, r.site, r.location, r.works, r.schedule, r.kind, r.message, nowIso()),
+    env.DB.prepare(`INSERT INTO inquiries (id,created,company,name,phone,email,site,location,works,schedule,kind,message,status,memo,updated,role) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'new','',?,?)`)
+      .bind(id, nowIso(), r.company, r.name, r.phone, r.email, r.site, r.location, r.works, r.schedule, r.kind, r.message, nowIso(), r.role),
     bump(env, day, ik), bump(env, day, 'inq')]);
-  ctx.waitUntil(notify(env, `[진우시스템] 새 ${r.kind}: ${r.company} ${r.name}`, [['접수번호', id], ['종류', r.kind], ['회사', r.company], ['담당자', r.name], ['연락처', r.phone], ['이메일', r.email], ['현장', r.site], ['위치', r.location], ['공사', r.works], ['착수 시기', r.schedule], ['내용', r.message]], new URL('/admin/#inquiries', req.url).href));
+  ctx.waitUntil(notify(env, `[진우시스템] 새 ${r.kind}: ${r.company} ${r.name}`, [['접수번호', id], ['종류', r.kind], ['거래처 구분', ROLE[r.role] || '—'], ['회사', r.company], ['담당자', r.name], ['연락처', r.phone], ['이메일', r.email], ['현장', r.site], ['위치', r.location], ['공사', r.works], ['착수 시기', r.schedule], ['내용', r.message]], new URL('/admin/#inquiries', req.url).href));
   return J({ ok: true, id });
 }
 
 // ───────── 관리자 API
-const PUB_SET = ['naver_verify', 'google_verify', 'bing_verify', 'ga4', 'naver_wa', 'notice', 'notify_emails'];
+const PUB_SET = ['naver_verify', 'google_verify', 'bing_verify', 'daum_verify', 'ga4', 'naver_wa', 'notice', 'notify_emails'];
+const ROLE = { contractors: '건설사 구매·공무팀', architects: '설계사무소·CM', owners: '시행사·건축주', public: '공공기관·학교', etc: '기타' };
+
+// ───────── IndexNow (네이버·빙 등에 바뀐 주소를 바로 알림)
+const siteHost = () => new URL(SITE.url).hostname;
+async function indexnow(env, req, paths) {
+  if (new URL(req.url).hostname !== siteHost()) return { skipped: '운영 주소가 아니어서 보내지 않았습니다.' };
+  const { indexnow_key: key } = await getSet(env, ['indexnow_key']);
+  const urlList = [...new Set(paths)].slice(0, 1000).map(p => SITE.url + p);
+  let res; try { const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, body: JSON.stringify({ host: siteHost(), key, keyLocation: `${SITE.url}/${key}.txt`, urlList }) }); res = `${r.status}`; }
+  catch (e) { res = '실패: ' + String(e.message).slice(0, 60); }
+  await putSet(env, 'indexnow_last', `${nowIso()} · ${urlList.length}개 주소 · 응답 ${res}`).run();
+  return { sent: urlList.length, res };
+}
+const allUrls = async env => ['/', ...STATIC_PATHS.map(x => x.p || x), '/projects/', '/insights/', ...sortPosts(await allPosts(env)).map(p => `/insights/${p.slug}/`)];
 async function admin(req, env, ctx, path) {
   const m = req.method;
   if (m !== 'GET' && !sameOrigin(req)) return bad('잘못된 요청입니다.', 403);
@@ -197,7 +220,7 @@ async function admin(req, env, ctx, path) {
     if (m === 'POST') {
       const p = { id: clip(d.id, 20) || 'n' + Date.now().toString(36), no: +d.no || 0, client: clip(d.client, 40), name: clip(d.name, 100), amount: Math.max(0, Math.round(+d.amount || 0)), start: clip(d.start, 7), end: clip(d.end, 7), use: clip(d.use, 1), region: clip(d.region, 10), works: clip(d.works, 40), featured: d.featured ? 1 : 0, hidden: d.hidden ? 1 : 0, photo: clip(d.photo, 200) };
       if (!p.client || !p.name || !/^\d{4}\.\d{2}$/.test(p.start) || !/^\d{4}\.\d{2}$/.test(p.end) || !'AMCEPF'.includes(p.use) || p.use.length !== 1) return bad('발주처, 공사명, 기간(2026.01 형식), 용도를 확인해 주세요.');
-      await insProject(env.DB, p).run(); return J({ ok: true, item: p });
+      await insProject(env.DB, p).run(); ctx.waitUntil(indexnow(env, req, ['/projects/']).catch(() => {})); return J({ ok: true, item: p });
     }
     if (m === 'DELETE') { await env.DB.prepare(`DELETE FROM projects WHERE id=?`).bind(d.id).run(); return J({ ok: true }); }
     if (m === 'PUT' && d.reset) { await env.DB.batch([env.DB.prepare(`DELETE FROM projects`), ...PROJECTS.map(p => insProject(env.DB, p))]); return J({ ok: true }); }
@@ -207,19 +230,20 @@ async function admin(req, env, ctx, path) {
     const d = await body();
     if (m === 'POST') {
       const slug = clip(d.slug, 60).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
-      const p = { slug, title: clip(d.title, 90), summary: clip(d.summary, 200), body: clip(d.body, 30000), cat: clip(d.cat, 20) || '기술자료', date: /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : today(), published: d.published ? 1 : 0, updated: today() };
+      const p = { slug, title: clip(d.title, 90), summary: clip(d.summary, 200), body: clip(d.body, 30000), cat: clip(d.cat, 20) || '기술자료', date: /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : today(), published: d.published ? 1 : 0, updated: today(), tldr: String(d.tldr || '').split('\n').map(x => clip(x, 200)).filter(Boolean).slice(0, 6).join('\n') };
       if (!slug || !p.title || !p.body) return bad('주소(영문), 제목, 본문을 적어 주세요.');
       if (d.orig && d.orig !== slug) await env.DB.prepare(`DELETE FROM posts WHERE slug=?`).bind(d.orig).run();
-      await insPost(env.DB, p).run(); return J({ ok: true, item: p });
+      await insPost(env.DB, p).run(); if (p.published) ctx.waitUntil(indexnow(env, req, [`/insights/${slug}/`, '/insights/']).catch(() => {})); return J({ ok: true, item: p });
     }
     if (m === 'DELETE') { await env.DB.prepare(`DELETE FROM posts WHERE slug=?`).bind(d.slug).run(); return J({ ok: true }); }
   }
   if (path === 'settings') {
-    if (m === 'GET') return J({ set: await getSet(env, [...PUB_SET, 'mail_last']), envEmails: env.NOTIFY_EMAILS || '', mailer: !!env.MAILER });
+    if (m === 'GET') return J({ set: await getSet(env, [...PUB_SET, 'mail_last', 'indexnow_key', 'indexnow_last']), envEmails: env.NOTIFY_EMAILS || '', mailer: !!env.MAILER, host: new URL(req.url).hostname, siteHost: siteHost() });
     const d = await body();
     await env.DB.batch(PUB_SET.filter(k => k in d).map(k => putSet(env, k, clip(d[k], k === 'notice' ? 200 : 300).replace(/[<>"]/g, ''))));
     return J({ ok: true });
   }
+  if (path === 'indexnow' && m === 'POST') { const r = await indexnow(env, req, await allUrls(env)); return J({ ok: true, ...r, last: (await getSet(env, ['indexnow_last'])).indexnow_last || '' }); }
   if (path === 'mailtest' && m === 'POST') { await notify(env, '[진우시스템] 알림 메일 테스트', [['안내', '관리자 화면에서 보낸 테스트 메일입니다.']], new URL('/admin/', req.url).href); return J({ ok: true, last: (await getSet(env, ['mail_last'])).mail_last || 'MAILER 바인딩이 없습니다.' }); }
   if (path === 'password' && m === 'POST') {
     const d = await body(); const [salt, hash] = set0.admin_hash.split(':');
@@ -259,8 +283,9 @@ const page = (html, s = 200) => new Response(html, { status: s, headers: { 'cont
 
 async function sitemap(env, origin) {
   const posts = sortPosts(await allPosts(env));
-  const u = [...STATIC_PATHS.map(p => [p, BUILD_DATE]), ['/projects/', today()], ['/insights/', posts[0]?.updated || BUILD_DATE], ...posts.map(p => [`/insights/${p.slug}/`, p.updated || p.date])];
-  return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${u.map(([p, d]) => `<url><loc>${SITE.url}${p}</loc><lastmod>${d}</lastmod></url>`).join('\n')}\n</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+  const u = [...STATIC_PATHS.map(x => [x.p, BUILD_DATE, x.i || []]), ['/projects/', today(), []], ['/insights/', posts[0]?.updated || BUILD_DATE, []], ...posts.map(p => [`/insights/${p.slug}/`, p.updated || p.date, []])];
+  const img = i => i.map(([src, t]) => `<image:image><image:loc>${SITE.url}${src}</image:loc><image:title>${esc(t)}</image:title></image:image>`).join('');
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${u.map(([p, d, i]) => `<url><loc>${SITE.url}${p}</loc><lastmod>${d}</lastmod>${img(i)}</url>`).join('\n')}\n</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
 }
 async function rss(env) {
   const posts = sortPosts(await allPosts(env)).slice(0, 30);
@@ -287,6 +312,9 @@ export default {
           else if ((m = p.match(/^\/insights\/([a-z0-9-]+)\/$/))) { await init(env); const posts = await allPosts(env); const post = posts.find(x => x.slug === m[1] && x.published); if (post) out = page(renderPost(post, posts)); else { const nf = await env.ASSETS.fetch(new Request(new URL('/404.html', req.url))); return new Response(nf.body, { status: 404, headers: nf.headers }); } }
           else if (p === '/sitemap.xml') { await init(env); return sitemap(env); }
           else if (p === '/rss.xml') { await init(env); return rss(env); }
+          else if (p === '/robots.txt') { await init(env); const { daum_verify: dv } = await getSet(env, ['daum_verify']); return new Response(`User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\n\nSitemap: ${SITE.url}/sitemap.xml\n${dv && /^[\w-]+$/.test(dv) ? `\n#DaumWebMasterTool:${dv}\n` : ''}`, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } }); }
+          else if ((m = p.match(/^\/([a-f0-9]{32})\.txt$/))) { await init(env); const { indexnow_key: k } = await getSet(env, ['indexnow_key']); if (k === m[1]) return new Response(k, { headers: { 'content-type': 'text/plain; charset=utf-8' } }); }
+          else if (p === '/llms-full.txt') { await init(env); const posts = sortPosts(await allPosts(env)); return new Response(LLMS_BASE + '\n\n# 기술자료 전문\n\n' + posts.map(x => `## ${x.title}\n주소: ${SITE.url}/insights/${x.slug}/\n분류: ${x.cat} · 작성 ${x.date}\n\n${x.summary}\n${tldrOf(x).length ? '\n핵심 요약:\n' + tldrOf(x).map(t => '- ' + t).join('\n') + '\n' : ''}\n${x.body}`).join('\n\n---\n\n'), { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } }); }
         } catch (e) { out = null; console.log('ssr 실패, 정적 파일로 대신함:', e.message); }
         if (out) return decorate(out, env);
       }

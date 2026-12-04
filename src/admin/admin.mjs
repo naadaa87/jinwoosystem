@@ -6,6 +6,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const app = $('#app');
 const USES = { A: '공동주택', M: '주상복합·오피스텔', C: '상업·업무시설', E: '교육시설', P: '공공·의료·문화시설', F: '공장·산업시설' };
+const ROLE = { contractors: '건설사', architects: '설계사무소·CM', owners: '시행사·건축주', public: '공공·학교', etc: '기타' };
 const ST = { new: '새 문의', review: '검토 중', quoted: '견적 발송', won: '수주', closed: '종결' };
 const fmt = n => (+n || 0).toLocaleString('ko-KR');
 const eok = n => (n / 1e8).toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + '억';
@@ -19,7 +20,7 @@ async function seedMock() {
   const d = await fetch(window.__SEED || 'seed.json').then(r => r.json());
   const day = i => new Date(Date.now() - i * 864e5 + 9 * 36e5).toISOString().slice(0, 10);
   mock = { ...d, set: { notice: '' }, inq: [
-    { id: 'Q261202-4821', created: day(1) + ' 14:12:05', company: '(예시) ○○종합건설', name: '김담당', phone: '010-0000-0000', email: 'sample@example.com', site: '△△지구 공동주택 신축공사', location: '경기 평택시', works: '알루미늄 창호, 커튼월', schedule: '2027년 4월', kind: '견적 요청', message: '부대시설과 근린생활시설 AL창호 견적 요청드립니다. 도면과 공내역서 전달 방법 안내 부탁드립니다.', status: 'new', memo: '' },
+    { id: 'Q261202-4821', created: day(1) + ' 14:12:05', company: '(예시) ○○종합건설', name: '김담당', phone: '010-0000-0000', email: 'sample@example.com', site: '△△지구 공동주택 신축공사', location: '경기 평택시', works: '알루미늄 창호, 커튼월', schedule: '2027년 4월', role: 'contractors', kind: '견적 요청', message: '부대시설과 근린생활시설 AL창호 견적 요청드립니다. 도면과 공내역서 전달 방법 안내 부탁드립니다.', status: 'new', memo: '' },
     { id: 'Q261130-1934', created: day(3) + ' 09:40:31', company: '(예시) □□건설', name: '이과장', phone: '010-0000-0000', email: '', site: '◇◇ 주상복합', location: '광주', works: '커튼월', schedule: '2027년 상반기', kind: '협력업체 등록 서류 요청', message: '협력업체 등록용 지명원과 인증서 사본 부탁드립니다.', status: 'review', memo: '지명원 PDF 발송 예정' },
     { id: 'Q261121-7350', created: day(12) + ' 16:02:11', company: '(예시) ☆☆건축사사무소', name: '박실장', phone: '010-0000-0000', email: '', site: '', location: '전남 나주시', works: '방풍실·유리도어', schedule: '', kind: '기술 상담', message: '방풍실 프레임 단면과 유리 사양 상담 원합니다.', status: 'quoted', memo: '11/24 견적서 발송' }],
     stats: Array.from({ length: 60 }, (_, i) => { const w = new Date(Date.now() - i * 864e5).getDay(); const b = (w === 0 || w === 6) ? 6 : 22; return { d: day(i), pv: Math.round(b * 2.6 + (i * 7) % 13), uv: b + (i * 5) % 9, inq: i % 9 === 1 ? 1 : 0 }; }) };
@@ -133,11 +134,11 @@ const VIEWS = {
     const tb = $('#tb'), dq = $('#dq');
     const draw = () => { const s = $('#fs').value, q = $('#fq').value.trim().toLowerCase();
       const rows = list.filter(x => (!s || x.status === s) && (!q || JSON.stringify(x).toLowerCase().includes(q)));
-      tb.innerHTML = rows.length ? rows.map(x => `<tr class="click" data-id="${x.id}"><td class="mute small">${x.created.slice(0, 16)}</td><td>${stTag(x.status)}</td><td><b>${esc(x.company)}</b><br>${esc(x.name)}</td><td>${esc(x.kind)}</td><td>${esc(x.site)}<br><span class="mute small">${esc(x.location)}</span></td><td>${esc(x.works)}</td><td>${esc(x.phone)}</td></tr>`).join('') : '<tr><td colspan="7" class="mute">조건에 맞는 문의가 없습니다.</td></tr>';
+      tb.innerHTML = rows.length ? rows.map(x => `<tr class="click" data-id="${x.id}"><td class="mute small">${x.created.slice(0, 16)}</td><td>${stTag(x.status)}</td><td><b>${esc(x.company)}</b><br>${esc(x.name)}${x.role ? ` <span class="mute small">· ${ROLE[x.role] || ''}</span>` : ''}</td><td>${esc(x.kind)}</td><td>${esc(x.site)}<br><span class="mute small">${esc(x.location)}</span></td><td>${esc(x.works)}</td><td>${esc(x.phone)}</td></tr>`).join('') : '<tr><td colspan="7" class="mute">조건에 맞는 문의가 없습니다.</td></tr>';
       $$('tr.click', tb).forEach(r => r.onclick = () => open(r.dataset.id)); };
     const open = id => { const x = list.find(q => q.id === id); if (!x) return;
       dq.innerHTML = `<form class="dlg" method="dialog"><div class="dlg-hd"><h2>${esc(x.company)} · ${esc(x.name)}</h2><span class="mute small">${x.id} · ${x.created.slice(0, 16)}</span></div>
-        <dl class="kv"><dt>종류</dt><dd>${esc(x.kind)}</dd><dt>연락처</dt><dd><a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>${x.email ? ` · <a href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : ''}</dd>
+        <dl class="kv"><dt>종류</dt><dd>${esc(x.kind)}</dd><dt>거래처 구분</dt><dd>${ROLE[x.role] || '—'}</dd><dt>연락처</dt><dd><a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>${x.email ? ` · <a href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : ''}</dd>
         <dt>현장</dt><dd>${esc(x.site) || '—'} ${x.location ? '(' + esc(x.location) + ')' : ''}</dd><dt>필요한 공사</dt><dd>${esc(x.works) || '—'}</dd><dt>착수 시기</dt><dd>${esc(x.schedule) || '—'}</dd><dt>내용</dt><dd>${esc(x.message) || '—'}</dd></dl>
         <div class="f2"><label>진행 상태<select name="status">${Object.entries(ST).map(([k, n]) => `<option value="${k}"${k === x.status ? ' selected' : ''}>${n}</option>`).join('')}</select></label><span></span></div>
         <label>메모 (통화 내용, 견적 금액, 다음 할 일)<textarea name="memo" rows="4">${esc(x.memo)}</textarea></label><p class="msg"></p>
@@ -147,7 +148,7 @@ const VIEWS = {
       arm($('#del', dq), async () => { await api('DELETE', 'inquiries', { id }); list = list.filter(q => q.id !== id); dq.close(); draw(); });
       dq.showModal(); };
     $('#fs').onchange = draw; $('#fq').oninput = draw;
-    $('#exp').onclick = () => download('진우시스템_문의_' + new Date().toISOString().slice(0, 10) + '.csv', csv([['접수번호', '접수일시', '상태', '종류', '회사', '담당자', '연락처', '이메일', '현장', '위치', '공사', '착수 시기', '내용', '메모'], ...list.map(x => [x.id, x.created, ST[x.status], x.kind, x.company, x.name, x.phone, x.email, x.site, x.location, x.works, x.schedule, x.message, x.memo])]));
+    $('#exp').onclick = () => download('진우시스템_문의_' + new Date().toISOString().slice(0, 10) + '.csv', csv([['접수번호', '접수일시', '상태', '종류', '거래처 구분', '회사', '담당자', '연락처', '이메일', '현장', '위치', '공사', '착수 시기', '내용', '메모'], ...list.map(x => [x.id, x.created, ST[x.status], x.kind, ROLE[x.role] || '', x.company, x.name, x.phone, x.email, x.site, x.location, x.works, x.schedule, x.message, x.memo])]));
     draw(); if (S.openInq) { open(S.openInq); S.openInq = null; }
   },
 
@@ -197,8 +198,9 @@ const VIEWS = {
     const edit = p => { const n = !p; p = p || { slug: '', title: '', summary: '', body: '', cat: '기술자료', date: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), published: 1 };
       dw.innerHTML = `<form class="dlg"><div class="dlg-hd"><h2>${n ? '새 글 쓰기' : '글 고치기'}</h2></div>
         <label>제목 <span class="mute" id="tl"></span><input name="title" required maxlength="90" value="${esc(p.title)}"></label>
-        <div class="f3"><label>주소 (영문 소문자·숫자·-)<input name="slug" required pattern="[a-z0-9-]+" maxlength="60" value="${esc(p.slug)}" placeholder="unit-wall-guide"></label><label>분류<select name="cat">${['기술자료', '실무 가이드', '회사 소식', '시공 사례'].map(c => `<option${c === p.cat ? ' selected' : ''}>${c}</option>`).join('')}</select></label><label>날짜<input name="date" type="date" value="${p.date}"></label></div>
+        <div class="f3"><label>주소 (영문 소문자·숫자·-)<input name="slug" required pattern="[a-z0-9-]+" maxlength="60" value="${esc(p.slug)}" placeholder="unit-wall-guide"></label><label>분류<select name="cat">${['기술자료', '실무 가이드', '시공 사례', '회사 소식'].map(c => `<option${c === p.cat ? ' selected' : ''}>${c}</option>`).join('')}</select></label><label>날짜<input name="date" type="date" value="${p.date}"></label></div>
         <label>요약 (검색 결과에 보이는 문장, 80–150자 권장) <span class="mute" id="sl"></span><textarea name="summary" rows="2" maxlength="200">${esc(p.summary)}</textarea></label>
+        <label>핵심 요약 (한 줄에 하나, 2–4줄 권장 — 글 맨 위 상자와 AI 검색 답변에 쓰입니다)<textarea name="tldr" rows="3" maxlength="900">${esc(Array.isArray(p.tldr) ? p.tldr.join('\n') : (p.tldr || ''))}</textarea></label>
         <div class="grid g2"><label>본문 <span class="mute small" style="font-weight:400">## 소제목 · - 목록 · 1. 순서 · | 표 | · **굵게**</span><textarea name="body" rows="16" required>${esc(p.body)}</textarea></label>
         <div><span class="small" style="font-weight:600;color:var(--ink)">미리보기</span><div class="pv" id="pv"></div></div></div>
         <label class="row"><input type="checkbox" name="published"${p.published ? ' checked' : ''}> 홈페이지에 공개</label><p class="msg"></p>
@@ -206,7 +208,7 @@ const VIEWS = {
       const f = $('form', dw), pv = $('#pv', dw);
       const up = () => { pv.innerHTML = md(f.body.value); $('#tl', dw).textContent = f.title.value.length + '자'; $('#sl', dw).textContent = f.summary.value.length + '자'; };
       f.oninput = up; up(); $('#cls', dw).onclick = () => dw.close();
-      f.onsubmit = async e => { e.preventDefault(); const b = { orig: p.slug, slug: f.slug.value.trim(), title: f.title.value.trim(), summary: f.summary.value.trim(), body: f.body.value, cat: f.cat.value, date: f.date.value, published: f.published.checked ? 1 : 0 };
+      f.onsubmit = async e => { e.preventDefault(); const b = { orig: p.slug, slug: f.slug.value.trim(), title: f.title.value.trim(), summary: f.summary.value.trim(), tldr: f.tldr.value, body: f.body.value, cat: f.cat.value, date: f.date.value, published: f.published.checked ? 1 : 0 };
         try { const r = await api('POST', 'posts', b); list = PREVIEW ? r.list : [r.item, ...list.filter(x => x.slug !== p.slug && x.slug !== r.item.slug)].sort((a, c) => c.date.localeCompare(a.date)); dw.close(); draw(); } catch (err) { say($('.msg', dw), err.message, 'err'); } };
       if (!n) arm($('#del', dw), async () => { await api('DELETE', 'posts', { slug: p.slug }); list = list.filter(x => x.slug !== p.slug); dw.close(); draw(); });
       dw.showModal(); };
@@ -247,20 +249,27 @@ const VIEWS = {
         <label>네이버 서치어드바이저 인증 코드<input name="naver_verify" value="${esc(set.naver_verify)}"></label>
         <label>구글 서치 콘솔 인증 코드<input name="google_verify" value="${esc(set.google_verify)}"></label>
         <label>빙 웹마스터 도구 인증 코드<input name="bing_verify" value="${esc(set.bing_verify)}"></label>
+        <label>다음 웹마스터도구 PIN 코드 (robots.txt에 자동으로 들어갑니다)<input name="daum_verify" value="${esc(set.daum_verify)}"></label>
         <div class="f2"><label>구글 애널리틱스 측정 ID (선택)<input name="ga4" placeholder="G-XXXXXXXXXX" value="${esc(set.ga4)}"></label><label>네이버 애널리틱스 ID (선택)<input name="naver_wa" value="${esc(set.naver_wa)}"></label></div>
         <p class="small">제출할 주소: 사이트맵 <code>${esc(seo.site)}/sitemap.xml</code> · RSS <code>${esc(seo.site)}/rss.xml</code></p>
-        <p class="small"><a href="https://searchadvisor.naver.com/" rel="noopener">네이버 서치어드바이저</a> · <a href="https://search.google.com/search-console" rel="noopener">구글 서치 콘솔</a> · <a href="https://www.bing.com/webmasters" rel="noopener">빙 웹마스터 도구</a></p>
+        <p class="small"><a href="https://searchadvisor.naver.com/" rel="noopener">네이버 서치어드바이저</a> · <a href="https://search.google.com/search-console" rel="noopener">구글 서치 콘솔</a> · <a href="https://www.bing.com/webmasters" rel="noopener">빙 웹마스터 도구</a> · <a href="https://webmaster.daum.net/" rel="noopener">다음 웹마스터도구</a></p>
         <p class="msg"></p><button class="btn btn-p">저장</button></form>
       <div><form class="card" id="fn"><h2>상단 공지</h2><p class="small mute">적어 두면 모든 페이지 맨 위에 한 줄로 보입니다. 비우면 사라집니다.</p>
         <label>공지 문구<input name="notice" maxlength="200" value="${esc(set.notice)}" placeholder="예: 12월 30일–1월 2일은 휴무입니다."></label><p class="msg"></p><button class="btn btn-p">저장</button></form>
       <form class="card" id="fm"><h2>문의 알림 메일</h2><p class="small mute">${mailer ? '새 문의가 들어오면 아래 주소로 알립니다.' : '알림 메일 기능이 아직 연결되지 않았습니다. 도메인을 연결한 뒤 설정합니다(배포 안내 참고).'}</p>
         <label>받는 주소 (여러 개는 쉼표로)<input name="notify_emails" value="${esc(set.notify_emails || envEmails)}" placeholder="name@example.com"></label>
         <p class="small mute">${esc(set.mail_last ? '마지막 발송: ' + set.mail_last : '')}</p><p class="msg"></p><button class="btn btn-p">저장</button> <button type="button" class="btn" id="mt"${mailer ? '' : ' disabled'}>테스트 메일 보내기</button></form></div></div>
+      <section class="card"><h2>검색엔진에 바뀐 내용 바로 알리기 (IndexNow)</h2>
+        <p class="small mute">기술자료를 저장하거나 시공실적을 고치면 네이버·빙 등 IndexNow를 지원하는 검색엔진에 자동으로 알립니다. 사이트 전체를 한 번에 알리고 싶을 때 아래 단추를 누르세요. 운영 주소에서만 보냅니다.</p>
+        <p class="small">확인 키 파일: ${set.indexnow_key ? `<code>/${esc(set.indexnow_key)}.txt</code>` : '처음 접속 때 자동으로 만듭니다'}</p>
+        <p class="small mute" id="inl">${esc(set.indexnow_last ? '마지막 전송: ' + set.indexnow_last : '아직 보낸 적이 없습니다.')}</p>
+        <p class="msg" id="inm"></p><button type="button" class="btn btn-p" id="inb">전체 주소 알리기</button></section>
       <section class="card"><h2>페이지별 검색 문구 점검</h2><p class="small mute">검색 결과에 보이는 제목은 15–40자, 설명은 70–160자가 알맞습니다. 문구는 빌드할 때 정해지므로 고치려면 저장소에서 수정합니다.</p>
         <div class="tw" style="max-height:420px"><table><thead><tr><th>주소</th><th>제목</th><th>설명</th></tr></thead><tbody>${seo.pages.map(p => `<tr><td class="small">${esc(p.path)}</td><td>${esc(p.title)}<br><span class="small">${chk(p.title.length, 15, 45)}</span></td><td class="small">${esc(p.desc)}<br>${chk(p.desc.length, 70, 165)}</td></tr>`).join('')}</tbody></table></div></section>
       ${PREVIEW ? '' : `<form class="card" id="fp" style="max-width:520px"><h2>비밀번호 바꾸기</h2><label>현재 비밀번호<input name="current" type="password" required autocomplete="current-password"></label><label>새 비밀번호 (10자 이상)<input name="next" type="password" minlength="10" required autocomplete="new-password"></label><p class="msg"></p><button class="btn btn-p">바꾸기</button></form>`}`;
     const bind = (id, keys) => { const f = $(id); f.onsubmit = async e => { e.preventDefault(); const b = {}; keys.forEach(k => b[k] = f[k].value.trim()); try { await api('POST', 'settings', b); say($('.msg', f), '저장했습니다.', 'ok'); } catch (err) { say($('.msg', f), err.message, 'err'); } }; };
-    bind('#fv', ['naver_verify', 'google_verify', 'bing_verify', 'ga4', 'naver_wa']); bind('#fn', ['notice']); bind('#fm', ['notify_emails']);
+    bind('#fv', ['naver_verify', 'google_verify', 'bing_verify', 'daum_verify', 'ga4', 'naver_wa']); bind('#fn', ['notice']); bind('#fm', ['notify_emails']);
+    $('#inb').onclick = async () => { try { const r = await api('POST', 'indexnow', {}); say($('#inm'), r.skipped || `${r.sent}개 주소를 보냈습니다. 응답 ${r.res}`, r.skipped ? '' : 'ok'); if (r.last) $('#inl').textContent = '마지막 전송: ' + r.last; } catch (e) { say($('#inm'), e.message, 'err'); } };
     $('#mt').onclick = async () => { try { const r = await api('POST', 'mailtest', {}); say($('#fm .msg'), r.last, 'ok'); } catch (e) { say($('#fm .msg'), e.message, 'err'); } };
     const fp = $('#fp'); if (fp) fp.onsubmit = async e => { e.preventDefault(); try { await api('POST', 'password', { current: fp.current.value, next: fp.next.value }); fp.reset(); say($('.msg', fp), '비밀번호를 바꿨습니다.', 'ok'); } catch (err) { say($('.msg', fp), err.message, 'err'); } };
   },
