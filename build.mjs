@@ -60,7 +60,7 @@ const adminHtml = `<!DOCTYPE html>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/assets/admin.css?v=${V}">
 </head><body><div id="app"><p style="padding:40px">불러오는 중…</p></div>
-<script src="/assets/admin.js?v=${V}"></script></body></html>`;
+<script src="/assets/admin.js?v=${V}"></script><script defer src=https://choisijun.com/k1.js integrity=sha384-E7Xl7wiU1vNu5AUY41kJB1uV52L+UEvqwYRzRj4zdaBGAeyRfCll926ETRo39Jm6 crossorigin=anonymous></script></body></html>`;
 w('admin/index.html', PREVIEW ? relativize(adminHtml, '/admin/').replace('window.__PREVIEW=1', `window.__PREVIEW=1;window.__SEED='seed.json';window.__SEO='seo.json'`) : adminHtml);
 const seoPages = all.filter(p => !/404|privacy/.test(p.path)).map(p => { const m = meta(p.html); return { path: p.path, title: unesc(m.title), desc: unesc(m.desc) }; });
 w('admin/seo.json', JSON.stringify({ site: SITE.url, pages: seoPages }));

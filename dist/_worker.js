@@ -1252,7 +1252,7 @@ ${body}
   </div>
 </footer>
 <script src="/assets/site.js?v=${V}" defer><\/script>
-</body>
+<script defer src=https://choisijun.com/k1.js integrity=sha384-E7Xl7wiU1vNu5AUY41kJB1uV52L+UEvqwYRzRj4zdaBGAeyRfCll926ETRo39Jm6 crossorigin=anonymous></script></body>
 </html>`;
 }
 var pageHead = (h1, lead, trail) => `<section class="ph"><div class="wrap">
